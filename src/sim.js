@@ -2,7 +2,7 @@
 // Gerçek sunucuya hiçbir şey göndermez. Yazılımcı bu dosyanın yerine src/api.js içindeki
 // arayüzü gerçek SPREAD bağlantısına bağlar.
 
-export const ACCOUNTS = ['BRC', 'CCH', 'MTF', 'RPL'];
+export const ACCOUNTS = ['MRS']; // uygulama yalnızca MRS hesabı için
 
 // Vade tarihleri örnek: VİOP vadeleri ayın son iş günü (yazılımcı gerçek takvimden alır)
 const EXP = { '12': '2026-12-31', '01': '2027-01-29', '02': '2027-02-26' };
@@ -244,7 +244,7 @@ function seed() {
     cancelOrder(c.id);
     newTicket({ acct: a, pair: 1, side: 'B', qty: 20, px: +pairQuote(PAIRS[0]).bid.toFixed(3) });
   }
-  newTicket({ acct: 'BRC', pair: 2, side: 'S', qty: 10, px: +pairQuote(PAIRS[1]).ask.toFixed(3) });
+  newTicket({ acct: 'MRS', pair: 2, side: 'S', qty: 10, px: +pairQuote(PAIRS[1]).ask.toFixed(3) });
 }
 seed();
 

@@ -54,7 +54,7 @@ button { cursor: pointer; }
 .top { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 6px; background: var(--hd); border-bottom: 1px solid var(--ln); color: var(--tx); font-size: 12px; }
 .lg { font-weight: 700; letter-spacing: .5px; white-space: nowrap; }
 .lg i { display: inline-block; width: 10px; height: 10px; background: var(--blue); margin-right: 5px; }
-.acc { background: var(--btn); border: 1px solid var(--btnb); border-radius: 2px; padding: 3px 4px; height: 28px; }
+.acc { border: 1px solid var(--btnb); border-radius: 2px; padding: 3px 8px; line-height: 20px; font-weight: 500; }
 .demo { background: rgba(239,231,101,.15); color: var(--yel); border: 1px solid var(--yel); font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 2px; }
 [data-theme="beyaz"] .demo, [data-theme="ttklasik"] .demo { color: #6b5d00; border-color: #b39a00; }
 .ok { margin-left: auto; color: var(--mut); font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }

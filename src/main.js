@@ -21,7 +21,7 @@ const THEMES = [['ttklasik', 'TT Klasik'], ['ttdark', 'TT Dark'], ['siyah', 'Siy
 const NAV = [['ladder', 'Ladder'], ['oms', 'OMS'], ['positions', 'Pozisyon']];
 
 const app = {
-  acct: store.get('acct', 'BRC'),
+  acct: 'MRS',
   wide: false,
   layout: store.get('layout', { one: 'ladder', left: 'ladder', right: 'oms' }),
   max: null, // açık ekranda büyütülmüş panel (0 | 1 | null)
@@ -52,16 +52,13 @@ function shell() {
   document.body.innerHTML = `<div id="app">
     <header class="top">
       <span class="lg"><i></i>SPREAD</span>
-      <select class="acc" data-r="acct" aria-label="Hesap">${api.accounts.map((a) => `<option>${a}</option>`).join('')}</select>
+      <span class="acc" aria-label="Hesap">MRS</span>
       ${api.live ? '' : '<span class="demo">DEMO</span>'}
       <span class="ok"><span data-r="clock"></span> <i>●</i> <span class="okt">Bağlı</span></span>
       <button class="ib" data-r="user" aria-label="Kullanıcı">👤</button>
     </header>
     <main id="panes"></main>
     <nav class="bnav"></nav></div>`;
-  const acc = document.querySelector('[data-r=acct]');
-  acc.value = app.acct;
-  acc.onchange = () => { app.acct = acc.value; store.set('acct', app.acct); bus.emit('acct'); toast(`Hesap: ${app.acct}`); };
   document.querySelector('[data-r=user]').onclick = userMenu;
   const tickClock = () => { const c = document.querySelector('[data-r=clock]'); if (c) c.textContent = new Date().toTimeString().slice(0, 8); };
   tickClock(); setInterval(tickClock, 1000);

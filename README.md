@@ -20,7 +20,7 @@ Uygulamada üç ekran var:
 
 - **Kapalı ekran** (600 dp'den dar): tek ekran açılır, altta Ladder, OMS ve Pozisyon sekmeleri bulunur.
 - **Açık ekran** (600 dp ve üstü): iki panel yan yana açılır, varsayılan olarak solda Ladder, sağda OMS. Panel başlığına dokunarak Pozisyonlar'a geçilir. ⇄ iki paneli yer değiştirir, ⛶ paneli büyütür.
-- **Üst bar:** hesap seçimi (BRC, CCH, MTF, RPL), saat ve bağlantı durumu. Kullanıcı menüsünde 6 tema ve Çıkış bulunur.
+- **Hesap:** uygulama yalnızca **MRS** hesabı için çalışır; üst barda MRS, saat ve bağlantı durumu görünür. Kullanıcı menüsünde 6 tema ve Çıkış bulunur.
 - Pozisyonlar ekranında bir satıra dokunulunca o kontratın Ladder'ı açılır.
 
 ### Ladder dokunma kuralları
