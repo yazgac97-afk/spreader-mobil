@@ -1,7 +1,7 @@
 // SPREAD Mobil — uygulama iskeleti.
-// Kapalı ekran (dar): tek panel + alt menü (Market, Ladder, OMS, Pozisyon, Menü).
+// Üç ekran: Ladder (emir ve kademeler), OMS (BİST Emirleri ve Tickets), Pozisyonlar (FX vadeli).
+// Kapalı ekran (dar): tek panel + alt menü (Ladder, OMS, Pozisyon).
 // Açık ekran (≥ 600 dp): iki panel yan yana, varsayılan solda Ladder, sağda OMS.
-// Menü, masaüstündeki "Panel ekle" menüsüyle aynı gruplar: PİYASA, İŞLEM, POZİSYON, BOT, TANIMLAR.
 import '@fontsource/roboto/400.css';
 import '@fontsource/roboto/500.css';
 import '@fontsource/roboto/700.css';
@@ -11,25 +11,14 @@ import { api } from './api.js';
 import { esc, store, h, sheet, confirmDlg, toast } from './ui.js';
 import ladder from './panels/ladder.js';
 import oms from './panels/oms.js';
-import market from './panels/market.js';
-import oneclick from './panels/oneclick.js';
-import { positions, accountSummary } from './panels/positions.js';
-import indexarb, { placeholders } from './panels/bots.js';
-import { pairs, settleDates, indexStocks } from './panels/defs.js';
+import positions from './panels/positions.js';
 
 const VERSION = '1.0.0';
-const PANELS = [market, ladder, oneclick, oms, positions, accountSummary, indexarb, pairs, settleDates, indexStocks, ...placeholders];
-const GROUPS = ['PİYASA', 'İŞLEM', 'POZİSYON', 'BOT', 'TANIMLAR'];
-const ORDER = { // menüde masaüstündeki sıra
-  'PİYASA': ['market', 'spreadchart', 'ladder'],
-  'İŞLEM': ['oneclick', 'oms', 'stoporders', 'execreport'],
-  'POZİSYON': ['positions', 'account'],
-  'BOT': ['indexarb', 'botsjobs', 'frabots', 'rvt'],
-  'TANIMLAR': ['pairgroups', 'pairs', 'settle', 'indexstocks'],
-};
+
+const PANELS = [ladder, oms, positions];
 const P = (id) => PANELS.find((p) => p.id === id);
 const THEMES = [['ttklasik', 'TT Klasik'], ['ttdark', 'TT Dark'], ['siyah', 'Siyah'], ['beyaz', 'Beyaz'], ['gece', 'Gece'], ['kontrast', 'Yüksek kontrast']];
-const NAV = [['market', 'Market'], ['ladder', 'Ladder'], ['oms', 'OMS'], ['positions', 'Pozisyon']];
+const NAV = [['ladder', 'Ladder'], ['oms', 'OMS'], ['positions', 'Pozisyon']];
 
 const app = {
   acct: store.get('acct', 'BRC'),
@@ -41,7 +30,7 @@ const app = {
   listeners: new Set(),
 };
 const bus = { emit(ev, d) { for (const l of app.listeners) if (l.ev === ev) l.fn(d); } };
-['tick', 'orders', 'pos', 'bots'].forEach((ev) => api.on(ev, (d) => bus.emit(ev, d)));
+['tick', 'orders', 'pos'].forEach((ev) => api.on(ev, (d) => bus.emit(ev, d)));
 
 function setTheme(t) { document.documentElement.dataset.theme = t; store.set('theme', t); }
 setTheme(store.get('theme', 'ttdark'));
@@ -62,7 +51,6 @@ function login() {
 function shell() {
   document.body.innerHTML = `<div id="app">
     <header class="top">
-      <button class="ib" data-r="menu" aria-label="Menü">☰</button>
       <span class="lg"><i></i>SPREAD</span>
       <select class="acc" data-r="acct" aria-label="Hesap">${api.accounts.map((a) => `<option>${a}</option>`).join('')}</select>
       ${api.live ? '' : '<span class="demo">DEMO</span>'}
@@ -74,7 +62,6 @@ function shell() {
   const acc = document.querySelector('[data-r=acct]');
   acc.value = app.acct;
   acc.onchange = () => { app.acct = acc.value; store.set('acct', app.acct); bus.emit('acct'); toast(`Hesap: ${app.acct}`); };
-  document.querySelector('[data-r=menu]').onclick = () => panelMenu(app.wide ? app.focus : 0);
   document.querySelector('[data-r=user]').onclick = userMenu;
   const tickClock = () => { const c = document.querySelector('[data-r=clock]'); if (c) c.textContent = new Date().toTimeString().slice(0, 8); };
   tickClock(); setInterval(tickClock, 1000);
@@ -162,9 +149,8 @@ function nav() {
   const n = document.querySelector('.bnav');
   if (!n) return;
   const cur = app.layout.one;
-  n.innerHTML = NAV.map(([id, t]) => `<button data-go="${id}" class="${cur === id ? 'on' : ''}">${t}</button>`).join('') +
-    `<button data-go="menu" class="${NAV.some(([id]) => id === cur) ? '' : 'on'}">Menü</button>`;
-  n.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => (b.dataset.go === 'menu' ? panelMenu(0) : openPanel(b.dataset.go, { from: 'menu' }, 0))));
+  n.innerHTML = NAV.map(([id, t]) => `<button data-go="${id}" class="${cur === id ? 'on' : ''}">${t}</button>`).join('');
+  n.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => openPanel(b.dataset.go, { from: 'menu' }, 0)));
 }
 
 // ---------------- menüler ----------------
@@ -172,39 +158,11 @@ function panelMenu(paneIdx) {
   const cur = app.panes[paneIdx]?.id;
   const el = h(`<div class="pmenu">
     ${app.wide ? `<div class="seg wide"><button data-pi="0" class="${paneIdx === 0 ? 'on' : ''}">Sol panel</button><button data-pi="1" class="${paneIdx === 1 ? 'on' : ''}">Sağ panel</button></div>` : ''}
-    ${GROUPS.map((g) => `<div class="pg"><div class="pgt">${g}</div>${ORDER[g].map((id) => { const p = P(id); return `<button data-id="${id}" class="${id === cur ? 'on' : ''}">${esc(p.title)}${p.faz ? `<span class="faz">${p.faz}</span>` : ''}</button>`; }).join('')}</div>`).join('')}
-    <div class="pg"><div class="pgt">EKRAN DÜZENİ</div><button data-r="layouts">Düzen profilleri <span class="mut">${esc(store.get('layoutName', 'Varsayılan'))}</span></button></div></div>`);
+    <div class="pg">${PANELS.map((p) => `<button data-id="${p.id}" class="${p.id === cur ? 'on' : ''}">${esc(p.title)}</button>`).join('')}</div></div>`);
   let target = paneIdx;
   const sh = sheet('Panel seç', el);
   el.querySelectorAll('[data-pi]').forEach((b) => (b.onclick = () => { target = +b.dataset.pi; el.querySelectorAll('[data-pi]').forEach((x) => x.classList.toggle('on', x === b)); }));
   el.querySelectorAll('[data-id]').forEach((b) => (b.onclick = () => { sh.close(); openPanel(b.dataset.id, { from: 'menu' }, target); }));
-  el.querySelector('[data-r=layouts]').onclick = () => { sh.close(); layoutsMenu(); };
-}
-
-function layoutsMenu() {
-  const profiles = store.get('layouts', { 'Varsayılan': { one: 'ladder', left: 'ladder', right: 'oms' } });
-  const curName = store.get('layoutName', 'Varsayılan');
-  const dirty = JSON.stringify(profiles[curName]) !== JSON.stringify(app.layout);
-  const el = h(`<div class="pmenu">
-    <div class="pg"><div class="pgt">KAYITLI DÜZENLER</div>${Object.keys(profiles).map((n) => `<button data-n="${esc(n)}" class="${n === curName ? 'on' : ''}">${esc(n)}${n === curName && dirty ? ' <span class="dot">●</span>' : ''}</button>`).join('')}</div>
-    <div class="row2"><button class="btn" data-r="save">Kaydet</button><button class="btn" data-r="saveas">Farklı kaydet</button></div>
-    <div class="mut sm">Düzen: kapalı ekranda açık panel, açık ekranda sol ve sağ panel.</div></div>`);
-  const sh = sheet('Ekran düzeni profili', el);
-  el.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => {
-    const n = b.dataset.n; app.layout = { ...profiles[n] }; store.set('layout', app.layout); store.set('layoutName', n); sh.close(); layout(true);
-  }));
-  el.querySelector('[data-r=save]').onclick = () => { profiles[curName] = { ...app.layout }; store.set('layouts', profiles); sh.close(); toast(`"${curName}" kaydedildi`); };
-  el.querySelector('[data-r=saveas]').onclick = () => {
-    sh.close();
-    const f = h('<div class="frm"><label>Yeni düzen adı<input maxlength="30"></label><button class="btn blue wide">Kaydet</button></div>');
-    const s2 = sheet('Farklı kaydet', f);
-    f.querySelector('input').focus();
-    f.querySelector('button').onclick = () => {
-      const n = f.querySelector('input').value.trim();
-      if (!n) return;
-      profiles[n] = { ...app.layout }; store.set('layouts', profiles); store.set('layoutName', n); s2.close(); toast(`"${n}" kaydedildi`);
-    };
-  };
 }
 
 function userMenu() {

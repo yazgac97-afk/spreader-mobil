@@ -15,10 +15,16 @@ assert.equal(rest.status, 'İptal');
 assert.equal(api.cancelOrder(rest.id), false, 'iptal edilmiş emir tekrar iptal edilmez');
 const pos = api.symPos('BRC')['F_USDTRY1226'];
 assert.ok(pos.qty >= 3, 'pozisyon güncellenir');
-const mk = api.sendOrder({ acct: 'CCH', sym: 'F_EREGL1226', side: 'S', qty: 4, type: 'MKT' });
+const mk = api.sendOrder({ acct: 'CCH', sym: 'F_EURTRY1226', side: 'S', qty: 4, type: 'MKT' });
 assert.equal(mk.status, 'Gerçekleşti');
 const n = api.cancelWhere((o) => o.acct === 'MTF');
 assert.ok(n >= 1, 'toplu iptal');
 for (const p of api.pairs) { const q = api.pairQuote(p); assert.ok(Number.isFinite(q.bid) && Number.isFinite(q.ask)); }
+const t = api.sendTicket({ acct: 'RPL', pair: 1, side: 'B', qty: 5, px: 0.9 });
+const legs = api.orders().filter((o) => o.tid === t.id);
+assert.equal(legs.length, 2, 'ticket iki bacak açar');
+assert.deepEqual(legs.map((o) => o.side).sort(), ['B', 'S'], 'bacaklar ters yönde');
+assert.ok(api.cancelTicket(t.id) || t.status === 'Gerçekleşti');
+assert.ok(api.contracts.every((c) => /^F_(USD|EUR)TRY/.test(c.sym)), 'yalnızca FX vadeli');
 console.log('unit: OK');
 process.exit(0);

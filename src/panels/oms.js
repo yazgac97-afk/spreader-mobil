@@ -1,4 +1,4 @@
-// OMS / Tickets: Tickets, BİST Emirleri, Stop Emirleri sekmeleri.
+// OMS / Tickets: Tickets ve BİST Emirleri sekmeleri.
 // BİST Emirleri görünümü 28.12 tasarımı: durum etiketleri, Gerç. kolonunda dolum çubuğu, Kalan kalın,
 // B/S renkli kutu, aktif satırlar parlak, bitenler soluk, fiyat 3 ondalık.
 // Dar ekranda liste görünümü (sola kaydır = Düzelt / İptal), istenirse Tablo görünümü.
@@ -46,7 +46,7 @@ export default {
   id: 'oms', title: 'OMS / Tickets', group: 'İŞLEM',
   mount(root, ctx) {
     const st = {
-      tab: ctx.opts?.tab || store.get('oms.tab', 'bist'),
+      tab: ['tickets', 'bist'].includes(ctx.opts?.tab || store.get('oms.tab', 'bist')) ? (ctx.opts?.tab || store.get('oms.tab', 'bist')) : 'bist',
       hide: store.get('oms.hide', false),
       tableView: store.get('oms.table', false),
       hidB: store.get('oms.hidB', []), hidT: store.get('oms.hidT', []),
@@ -88,7 +88,7 @@ export default {
       const acct = ctx.acct();
       const nT = api.tickets().filter((t) => t.acct === acct && !done(t.status)).length;
       const nB = api.orders().filter((o) => o.acct === acct && api.isActive(o)).length;
-      const T = [['tickets', 'Tickets', nT], ['bist', 'BİST Emirleri', nB], ['stop', 'Stop Emirleri', 0]];
+      const T = [['tickets', 'Tickets', nT], ['bist', 'BİST Emirleri', nB]];
       $('.otabs').innerHTML = T.map(([k, t, n]) => `<button role="tab" class="${st.tab === k ? 'on' : ''}" data-t="${k}">${t}${n ? `<span class="bd">${n}</span>` : ''}</button>`).join('');
       $('.otabs').querySelectorAll('[data-t]').forEach((x) => (x.onclick = () => { st.tab = x.dataset.t; store.set('oms.tab', st.tab); st.sort = { k: null, dir: 1 }; render(); }));
     }
@@ -99,12 +99,7 @@ export default {
       const table = st.tableView || !narrow;
       $('[data-r=view]').textContent = st.tableView ? 'Liste' : 'Tablo';
       $('[data-r=view]').style.display = narrow ? '' : 'none';
-      $('[data-r=cols]').style.display = st.tab === 'stop' ? 'none' : '';
       const sc = body.scrollTop, sl = body.querySelector('.tscroll')?.scrollLeft || 0;
-      if (st.tab === 'stop') {
-        body.innerHTML = `<div class="ph-empty"><b>Stop Emirleri</b><br>Bu ekran masaüstünde Faz 4'te geliyor. Hazır olduğunda mobile de eklenecek.</div>`;
-        return;
-      }
       const acct = ctx.acct();
       const isB = st.tab === 'bist';
       let rows = isB ? api.orders().filter((o) => o.acct === acct) : api.tickets().filter((t) => t.acct === acct);

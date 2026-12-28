@@ -10,21 +10,18 @@ SPREAD masaüstü uygulamasının Android karşılığı. Galaxy Z Fold'un kapal
 
 ## Ekranlar
 
-Menü, masaüstündeki "Panel ekle" menüsüyle aynı gruplardan oluşur:
+Uygulamada üç ekran var:
 
-| Grup | Paneller |
+| Ekran | Ne için |
 |---|---|
-| PİYASA | Market View, Spread Chart (Faz 4), Ladder |
-| İŞLEM | One Click, OMS / Tickets, Stop Orders (Faz 4), Execution Report (Faz 5) |
-| POZİSYON | Positions, Account Summary |
-| BOT | Index Arb, Bots / Jobs, FRA Bots, RVT Ratios (Faz 5) |
-| TANIMLAR | Pair Groups (Faz 5), Pairs, Settle Dates, Index Stocks |
+| **Ladder** | Kademeleri görmek ve emir iletmek |
+| **OMS** | BİST Emirleri ve Tickets ile emirleri takip etmek |
+| **Pozisyonlar** | FX vadeli pozisyonları (USDTRY, EURTRY): net, ortalama, son fiyat, açık ve gerçekleşmiş K/Z |
 
-Trader mobilde yoktur.
-
-- **Kapalı ekran** (600 dp'den dar): tek panel açılır. Altta Market, Ladder, OMS, Pozisyon ve Menü bulunur.
-- **Açık ekran** (600 dp ve üstü): iki panel yan yana açılır, varsayılan olarak solda Ladder, sağda OMS. Her panelin başlığından panel değiştirilir. ⇄ iki paneli yer değiştirir, ⛶ paneli büyütür.
-- **Üst bar:** hesap seçimi (BRC, CCH, MTF, RPL), saat ve bağlantı. Kullanıcı menüsünde 6 tema ve Çıkış vardır. Menüde ayrıca ekran düzeni profilleri bulunur.
+- **Kapalı ekran** (600 dp'den dar): tek ekran açılır, altta Ladder, OMS ve Pozisyon sekmeleri bulunur.
+- **Açık ekran** (600 dp ve üstü): iki panel yan yana açılır, varsayılan olarak solda Ladder, sağda OMS. Panel başlığına dokunarak Pozisyonlar'a geçilir. ⇄ iki paneli yer değiştirir, ⛶ paneli büyütür.
+- **Üst bar:** hesap seçimi (BRC, CCH, MTF, RPL), saat ve bağlantı durumu. Kullanıcı menüsünde 6 tema ve Çıkış bulunur.
+- Pozisyonlar ekranında bir satıra dokunulunca o kontratın Ladder'ı açılır.
 
 ### Ladder dokunma kuralları
 
@@ -53,8 +50,7 @@ Dar ekranda liste görünümü açılır: satırı sola kaydırınca Düzelt ve 
 - Gerçek bağlantı için aynı fonksiyon adları ve veri biçimleri korunarak `api`, SPREAD sunucusuna bağlanır. Fiyatlar kademe numarasıyla taşınır: `fiyat = idx × tick`.
 - `api.live = true` yapılınca DEMO etiketleri kalkar.
 - Giriş ekranı (`login()`, `src/main.js`) şu an yalnızca demoya girer; gerçek kullanıcı adı ve şifre burada bağlanır.
-- Market View'daki B.Yld / A.Yld ve LM / MM hesapları **örnek formüldür**; uygulamanın gerçek formülleriyle değiştirilmelidir.
-- Index Stocks bileşenleri ve bölen de **örnek değerlerdir**.
+- Tickets'taki Cur.Spd şu an örnek bir takvim spread formülüyle hesaplanıyor; uygulamanın gerçek değeriyle değiştirilmeli.
 
 Geliştirme ortamı: Vite + Capacitor 8 (Android).
 

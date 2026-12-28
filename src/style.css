@@ -169,7 +169,6 @@ table.grid { border-collapse: collapse; font-variant-numeric: tabular-nums; min-
 .grid td.wide { min-width: 120px; white-space: normal; }
 .grid .act { position: sticky; right: 0; background: var(--pn); text-align: right; }
 .grid th.act { background: var(--hd); }
-.mv td.qbid { background: rgba(47,106,166,.55); font-weight: 700; } .mv td.qask { background: rgba(154,32,35,.55); font-weight: 700; }
 table.kv { width: 100%; border-collapse: collapse; } .kv th { text-align: left; color: var(--mut); font-weight: 400; padding: 6px 4px; width: 40%; border-bottom: 1px solid var(--ln); } .kv td { padding: 6px 4px; color: var(--tx); border-bottom: 1px solid var(--ln); }
 
 /* ---- OMS ---- */
@@ -213,32 +212,10 @@ table.kv { width: 100%; border-collapse: collapse; } .kv th { text-align: left; 
 .stp2 input { flex: 1; min-width: 0; height: 34px; text-align: center; }
 .stp2 b { flex: 1; text-align: center; color: var(--tx); font-size: 15px; font-variant-numeric: tabular-nums; }
 
-/* ---- One Click ---- */
-.oc-p { padding-bottom: 12px; }
-.oc-q { display: flex; gap: 6px; padding: 6px 8px; }
-.oc-q > div { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 3px; background: var(--cell); font-variant-numeric: tabular-nums; }
-.oc-q b { font-size: 18px; color: var(--tx); } .oc-q small { font-size: 11px; color: var(--mut); }
-.oc-b { border-bottom: 3px solid var(--blue); } .oc-a { border-bottom: 3px solid var(--red); }
-.oc-s { border-bottom: 3px solid var(--grn); } .oc-s.wide { border-bottom-color: var(--yel); }
-.oc-pre { display: flex; align-items: center; gap: 6px; padding: 4px 8px; }
-.oc-pre .qb { flex: 1; height: 36px; } .oc-pre .mut { margin-left: 6px; white-space: nowrap; }
-.oc-main { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; }
-.ocb { height: 64px; border: 0; border-radius: 4px; color: #fff; font-weight: 700; font-size: 15px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.ocb small { font-weight: 400; font-size: 11.5px; opacity: .85; }
-.ocb.buy { background: var(--blue); } .ocb.sell { background: var(--red); }
-.ocb.buy2 { background: #1d5f8c; } .ocb.sell2 { background: #8f2426; }
-.oc-bot { display: flex; gap: 6px; padding: 0 8px; flex-wrap: wrap; } .oc-bot .sbtn { flex: 1 1 30%; height: 38px; }
-.oc-n { padding: 8px 10px; }
-
-/* ---- Index Arb / kartlar ---- */
-.ia-h { display: flex; gap: 12px; align-items: center; padding: 8px 10px; color: var(--mut); flex-wrap: wrap; font-variant-numeric: tabular-nums; }
-.ia-h b { color: var(--tx); }
-.ia-l { max-height: 45%; } .ia-sub { padding: 0 0 10px; }
-.acc-p { padding: 10px; }
+/* ---- kartlar ---- */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; }
 .card { background: var(--cell); border-radius: 4px; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
 .card b { color: var(--tx); font-size: 16px; font-variant-numeric: tabular-nums; } .card b.neg { color: #FF8A8A; }
-.grid input[type=date] { background: var(--inp); border: 1px solid var(--btnb); color: var(--tx); height: 28px; border-radius: 2px; }
 
 /* ---- sayfalar ---- */
 .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
@@ -290,3 +267,15 @@ table.kv { width: 100%; border-collapse: collapse; } .kv th { text-align: left; 
   .sheet-bg { align-items: center; padding: 16px; }
   .sheet { border-radius: 10px; border: 1px solid #565656; }
 }
+
+/* ---- Pozisyonlar ---- */
+.pos-p .otb b { color: var(--tx); }
+.psum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px; }
+.psum .card { padding: 8px 10px; } .psum .card b { font-size: 15px; }
+.prow { padding: 10px; border-bottom: 1px solid var(--ln); }
+.prow:active { background: var(--cell); }
+.prow .l1 { display: flex; align-items: baseline; gap: 8px; color: var(--tx); font-size: 14px; }
+.prow .l1 .mut { font-size: 11px; }
+.prow .net { margin-left: auto; font-size: 18px; font-variant-numeric: tabular-nums; }
+.prow .l2 { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 5px; font-size: 12px; color: var(--mut); font-variant-numeric: tabular-nums; }
+.prow .l2 b { color: var(--tx); font-weight: 500; }

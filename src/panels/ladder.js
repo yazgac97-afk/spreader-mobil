@@ -12,7 +12,7 @@ export default {
   id: 'ladder', title: 'Ladder', group: 'PİYASA',
   mount(root, ctx) {
     const st = {
-      sym: ctx.opts?.sym || store.get('ladder.sym', 'F_USDTRY1226'),
+      sym: ctx.opts?.sym || (api.contract(store.get('ladder.sym', '')) ? store.get('ladder.sym') : 'F_USDTRY1226'),
       qty: store.get('ladder.qty', 1),
       ony: store.get('ladder.ony', false),
       empty: store.get('ladder.empty', true),

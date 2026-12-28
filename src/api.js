@@ -17,23 +17,15 @@ export const api = {
   contracts: sim.CONTRACTS,
   contract: sim.contract,
   book: (sym) => sim.books[sym],          // {bidIdx, askIdx, bids:Map(idx→{q,n}), asks, px(idx), vwap, last}
-  spot: sim.spot,
-  pairs: sim.PAIRS,
+  pairs: sim.PAIRS,                       // ticket'ların takvim spread'leri
   pairQuote: sim.pairQuote,
   orders: () => sim.orders,                // BİST emirleri
   tickets: () => sim.tickets,
-  stopOrders: () => sim.stopOrders,
   fills: () => sim.fills,
   symPos: (acct) => sim.symPos[acct],
-  sprPos: (acct) => sim.sprPos[acct],
-  accountSummary: (acct) => sim.accountSummary[acct],
-  xu030: sim.XU030,
-  indexStocks: sim.INDEX_STOCKS,
-  bots: () => sim.bots,
-  settle: sim.settle,
   isActive: sim.isActive,
 
-  // --- olaylar: 'tick' | 'orders' | 'pos' | 'bots' ---
+  // --- olaylar: 'tick' | 'orders' | 'pos' ---
   on: sim.on,
 
   // --- emir işlemleri ---
@@ -42,10 +34,6 @@ export const api = {
   cancelOrder: (id) => sim.cancelOrder(id),
   modifyOrder: (id, ch) => sim.modifyOrder(id, ch),       // ch: {idx?, qty?}
   cancelWhere: (pred) => sim.orders.filter((o) => sim.isActive(o) && pred(o)).map((o) => sim.cancelOrder(o.id)).length,
-  sendTicket: (t) => sim.newTicket(t),                    // Trader'dan spread emri
+  sendTicket: (t) => sim.newTicket(t),                    // (masaüstü Trader'dan gelen spread emri; mobilde ekranı yok)
   cancelTicket: (id) => sim.cancelTicket(id),
-
-  // --- botlar ---
-  botAction: sim.botAction,   // 'start' | 'stop' | 'remove'
-  addBot: sim.addBot,
 };
