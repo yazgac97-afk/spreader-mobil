@@ -1,0 +1,6 @@
+{
+  "appId": "com.eray.spreadmobile",
+  "appName": "SPREAD Mobil",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#232323" }
+}

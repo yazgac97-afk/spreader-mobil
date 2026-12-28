@@ -1,0 +1,81 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - id: java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - id: sdk
+        name: Android SDK (preinstalled on GitHub runners)
+        run: |
+          test -d "$ANDROID_HOME" || { echo "::error::No Android SDK on the runner"; exit 1; }
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+
+      - id: web
+        name: Install, test and build the web app
+        run: |
+          set -o pipefail
+          ( npm ci && npm test && npx vite build && npx cap sync android ) 2>&1 | tee web.log
+
+      - id: apk
+        name: Build APK
+        working-directory: android
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          export SM_VERSION_CODE=${{ github.run_number }}
+          export SM_VERSION_NAME=$(node -p "require('../package.json').version")
+          ./gradlew assembleRelease --no-daemon --console=plain 2>&1 | tee ../gradle.log
+          cp app/build/outputs/apk/release/app-release.apk ../app.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs ../app.apk 2>&1 | tee ../verify.log
+          "$BT/aapt2" dump badging ../app.apk 2>&1 | head -6 | tee -a ../verify.log
+
+      - id: release
+        name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          TAG="v${VER}-${{ github.run_number }}"
+          cp app.apk "SPREAD-Mobil-${VER}.apk"
+          gh release create "$TAG" "SPREAD-Mobil-${VER}.apk" --repo "${{ github.repository }}" --latest \
+            --title "SPREAD Mobil ${VER} (build ${{ github.run_number }})" \
+            --notes "DEMO sürüm: fiyatlar ve emirler örnektir, hiçbir emir borsaya gitmez. Telefonda SPREAD-Mobil-${VER}.apk dosyasına dokunun, indirin ve açın. Her sürüm aynı imzayla geldiği için eskisinin üstüne kurulur."
+          echo "$TAG" > release.txt
+
+      - name: Build report (branch ci-logs)
+        if: always()
+        run: |
+          mkdir -p /tmp/report
+          cp web.log gradle.log verify.log release.txt /tmp/report/ 2>/dev/null || true
+          echo "run=${{ github.run_number }} sha=${{ github.sha }} web=${{ steps.web.outcome }} apk=${{ steps.apk.outcome }} release=${{ steps.release.outcome }}" > /tmp/report/status.txt
+          for f in /tmp/report/*.log; do [ -f "$f" ] && tail -n 400 "$f" > "$f.tail" && mv "$f.tail" "$f"; done
+          cd /tmp/report
+          git init -q -b ci-logs && git config user.name ci && git config user.email ci@localhost
+          git add -A && git commit -qm "build ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-logs || true
