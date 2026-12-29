@@ -7,6 +7,34 @@ Bu rehber uygulamayı devralacak yazılımcı içindir. Uygulamanın ne yaptığ
 
 ---
 
+## 0. Tanıtım: SPREAD Mobil nedir?
+
+SPREAD Mobil, masaüstündeki SPREAD işlem uygulamasının telefon sürümüdür. Amaç, masa başında değilken **USDTRY / EURTRY vadeli pozisyonlarını izlemek**, **OMS'ten emirleri ve ticket'ları takip etmek** ve **Ladder'dan hızlıca emir girmek**tir. Masaüstünün bütün ekranlarını taşımaz; bilerek dar tutuldu.
+
+| | |
+|---|---|
+| **Güncel sürüm** | 1.3.3 · GitHub Releases: `v1.3.3-9` · dosya `SPREAD-Mobil-1.3.3.apk` |
+| **Kurulum** | APK telefona kopyalanıp açılır ("Bilinmeyen kaynaklar" izni istenir). Yeni sürümler eskisinin üstüne kurulur. |
+| **Giriş** | Şu an "Demo ile başla" düğmesi; kullanıcı adı/şifre yok |
+| **Ekranlar** | Ladder · Derinlik · OMS (Tickets + BİST Emirleri) · Pozisyonlar |
+| **Hesap** | Yalnızca MRS |
+| **Veri** | Tamamen simülasyon; **hiçbir emir borsaya gitmez** |
+| **Senden beklenen** | `src/api.js` dosyasını gerçek SPREAD sunucusuna bağlamak (bölüm 4 ve 5). Ekran koduna dokunmaya gerek yok. |
+| **Simge** | SPDR logosu (kaynak: `docs/SPDR-01-Spread.ico`), siyah zemin; açılış ekranı da aynı logo |
+
+**Sürüm geçmişi (kısa):**
+
+| Sürüm | Değişiklik |
+|---|---|
+| 1.0.x | İlk APK; yalnızca MRS hesabı |
+| 1.1 – 1.2 | Derinlik (Matriks tarzı tahta), yazdıkça süzülen kontrat seçimi, emir bileti, temalar |
+| 1.3.0 | Ladder masaüstündeki orijinal tasarıma döndü; düz, köşeli görünüm; Onaysız onay kutusu |
+| 1.3.1 | Ladder bilgi satırından K/Z çıktı; son işlem miktarı "Lot" etiketiyle |
+| 1.3.2 | Emir yalnızca boş Alışım/Satışım hücresinden girer; derinlik hücreleri emir göndermez; kendi emirleri hücreyi dolduran düz blok (adet, kısmi dolum çizgisi); emir menüsüne "bu fiyata daha ekle" |
+| 1.3.3 | Yeni SPDR uygulama simgesi ve açılış ekranı |
+
+---
+
 ## 1. Özet
 
 | Konu | Durum |
@@ -45,7 +73,7 @@ src/panels/oms.js           OMS: BİST Emirleri ve Tickets sekmeleri
 src/panels/positions.js     Pozisyonlar ekranı
 src/panels/common.js        kontrat seçici ve emir bileti (Derinlik'te kullanılır)
 tests/unit.mjs              simülatör ve emir akışı testleri (npm test)
-android/                    Capacitor Android projesi
+android/                    Capacitor Android projesi (simge: res/mipmap-*, açılış ekranı: res/drawable*/splash.png)
   app/stable.keystore       sabit imza anahtarı (şifre "android") — sürümler birbirinin üstüne kurulur
   app/src/main/java/com/eray/spreadmobile/ScreenPlugin.java   "Ekran açık kalsın" için küçük yerel eklenti
 .github/workflows/apk.yml   APK derleme ve yayınlama
