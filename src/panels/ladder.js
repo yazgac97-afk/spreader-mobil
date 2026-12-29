@@ -1,6 +1,8 @@
 // Ladder (MD Trader tarzı): SPREAD masaüstü Ladder'ının mobil karşılığı.
 // Kolonlar: Alışım / Alış / Fiyat / Satış / Satışım (masaüstündeki gibi).
-// Dokunma: kademenin alış tarafı (Alışım/Alış) = alış, satış tarafı (Satış/Satışım) = satış (Onaysız kapalıysa onay sorulur; o kademe sarı yanar),
+// Dokunma: emir yalnızca boş emir kolonlarından girer: Alışım = o fiyattan alış, Satışım = o fiyattan satış
+// (Onaysız kapalıysa onay sorulur; o hücre sarı yanar). Alış/Satış derinlik hücrelerine dokunmak emir göndermez.
+// Kendi emirleri Alışım/Satışım hücresini dolduran düz blok: kalan lot, birden çok emir varsa adedi, kısmi dolumda alt çizgi.
 // Fiyat = hızlı emir menüsü, çift dokunma = ortala, kendi emrini basılı tut + sürükle = taşı (onaysız).
 // Üstte: kontrat kutusu (yazdıkça süzülen liste), Onaysız, miktar ve 1/5/10/50, Boş kademeleri göster; ince bilgi satırı:
 // son fiyat, Lot (son işlemin miktarı; fiyat yükseldiyse yeşil, düştüyse kırmızı), değişim, net pozisyon (long mavi / short kırmızı), VWAP.
@@ -90,7 +92,10 @@ export default {
     const chip = (list, side, i) => {
       if (!list.length) return '';
       const q = list.reduce((s, o) => s + o.qty - o.filled, 0);
-      return `<span class="own ${side === 'B' ? 'ob' : 'os'}" data-own="${side}" data-i="${i}">${side === 'B' ? '+' : '−'}${fmtI(q)}<span class="ar">⇕</span></span>`;
+      const tot = list.reduce((s, o) => s + o.qty, 0), fil = list.reduce((s, o) => s + o.filled, 0);
+      const pct = tot ? Math.round((fil / tot) * 100) : 0;
+      return `<span class="own ${side === 'B' ? 'ob' : 'os'}" data-own="${side}" data-i="${i}" title="${list.length} emir, kalan ${q}">`
+        + `<b>${fmtI(q)}</b>${list.length > 1 ? `<em>×${list.length}</em>` : ''}${pct ? `<i class="fb" style="width:${pct}%"></i>` : ''}</span>`;
     };
     function pos() {
       const p = api.symPos(ctx.acct())[st.sym];
@@ -124,9 +129,10 @@ export default {
         const pend = st.pend && st.pend.i === r.i ? st.pend.side : '';
         const cls = [r.i === bk.askIdx ? 'sep bestask' : '', r.i === bk.bidIdx ? 'bbr' : '', r.i < bk.askIdx && r.i > bk.bidIdx ? 'insp' : '',
           r.i === st.sel ? 'sel' : '', r.i === bk.last ? 'lt' : '', r.i === avgIdx ? 'avg' : ''].join(' ');
-        const bc = r.bq ? `<td class="${r.i === bk.bidIdx ? 'bb' : 'b'}${pend === 'B' ? ' pend' : ''}"><small>${r.bq.n}</small>${fmtI(r.bq.q)}</td>` : `<td class="e${pend === 'B' ? ' pend' : ''}"></td>`;
-        const ac = r.aq ? `<td class="${r.i === bk.askIdx ? 'ab' : 'a'}${pend === 'S' ? ' pend' : ''}">${fmtI(r.aq.q)}<small>${r.aq.n}</small></td>` : `<td class="e${pend === 'S' ? ' pend' : ''}"></td>`;
-        return `<tr data-i="${r.i}" class="${cls}"><td class="m${pend === 'B' ? ' pend' : ''}" data-c="B">${chip(r.mb, 'B', r.i)}</td>${bc}<td class="p">${fmt(bk.px(r.i), d)}</td>${ac}<td class="m${pend === 'S' ? ' pend' : ''}" data-c="S">${chip(r.ms, 'S', r.i)}</td></tr>`;
+        const bc = r.bq ? `<td class="${r.i === bk.bidIdx ? 'bb' : 'b'}"><small>${r.bq.n}</small>${fmtI(r.bq.q)}</td>` : `<td class="e"></td>`;
+        const ac = r.aq ? `<td class="${r.i === bk.askIdx ? 'ab' : 'a'}">${fmtI(r.aq.q)}<small>${r.aq.n}</small></td>` : `<td class="e"></td>`;
+        const mc = (list, sd) => `<td class="m${list.length ? ' has' : ''}${pend === sd ? ' pend' : ''}" data-c="${sd}">${chip(list, sd, r.i)}</td>`;
+        return `<tr data-i="${r.i}" class="${cls}">${mc(r.mb, 'B')}${bc}<td class="p">${fmt(bk.px(r.i), d)}</td>${ac}${mc(r.ms, 'S')}</tr>`;
       }).join('');
       if (scroll) {
         const mid = Math.round((bk.bidIdx + bk.askIdx) / 2);
@@ -188,10 +194,12 @@ export default {
       const body = h(`<div class="ownm">
         <div class="mut">${side === 'B' ? 'Alış' : 'Satış'} emirleriniz @ ${fmt(b().px(i), d)} (${list.length})</div>
         <div class="row2"><button class="btn" data-m="1">▲ 1 kademe yukarı</button><button class="btn" data-m="-1">▼ 1 kademe aşağı</button></div>
+        <button class="btn ${side === 'B' ? 'blue' : 'red'} wide" data-m="add">Bu fiyata ${fmtI(st.qty)} lot daha ${side === 'B' ? 'al' : 'sat'}</button>
         <button class="btn red wide" data-m="x">İptal et</button>
         <div class="mut sm">İpucu: emri basılı tutup yukarı/aşağı sürükleyerek de taşıyabilirsiniz.</div></div>`);
       const sh = sheet('Emri taşı / iptal', body);
       body.querySelectorAll('[data-m]').forEach((x) => (x.onclick = () => {
+        if (x.dataset.m === 'add') { sh.close(); send(side, i); return; }
         if (x.dataset.m === 'x') list.forEach((o) => api.cancelOrder(o.id));
         else list.forEach((o) => api.modifyOrder(o.id, { idx: o.idx + +x.dataset.m }));
         sh.close(); render();
@@ -242,10 +250,11 @@ export default {
       const td = e.target.closest('td');
       if (!tr || !td) return;
       const i = +tr.dataset.i;
-      // Kademenin alış tarafı (Alışım + Alış) = o fiyattan alış, satış tarafı (Satış + Satışım) = o fiyattan satış
+      // Emir yalnızca boş emir kolonlarından: Alışım = alış, Satışım = satış. Derinlik hücreleri (Alış/Satış) emir göndermez.
       const col = td.cellIndex;
-      if (col <= 1) { st.sel = i; send('B', i); return; }
-      if (col >= 3) { st.sel = i; send('S', i); return; }
+      if (col === 0) { st.sel = i; send('B', i); return; }
+      if (col === 4) { st.sel = i; send('S', i); return; }
+      if (col === 1 || col === 3) return;
       // Fiyat: hızlı emir menüsü; iki kez hızlı dokunma = ortala
       const nowT = Date.now(), dbl = nowT - st.lastTap < 320;
       st.lastTap = nowT;

@@ -30,6 +30,7 @@ Uygulamada dört ekran var:
 |---|---|
 | Alışım hücresine dokunmak | O fiyattan alış emri |
 | Satışım hücresine dokunmak | O fiyattan satış emri |
+| Alış / Satış (derinlik) hücrelerine dokunmak | Emir gitmez |
 | Fiyata dokunmak | Hızlı emir menüsü (AL / SAT, miktar − / +) |
 | Kendi emrini basılı tutup sürüklemek | Emri başka kademeye taşır, onay sorulmaz |
 | Kendi emrine dokunmak | ▲ / ▼ bir kademe taşıma ya da İptal |

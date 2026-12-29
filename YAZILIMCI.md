@@ -1,6 +1,6 @@
 # SPREAD Mobil — Yazılımcı Rehberi
 
-**Sürüm:** 1.3.1 (DEMO) · **Hesap:** yalnızca MRS · **Platform:** Android (Galaxy Z Fold 8 kapalı ve açık ekran)
+**Sürüm:** 1.3.2 (DEMO) · **Hesap:** yalnızca MRS · **Platform:** Android (Galaxy Z Fold 8 kapalı ve açık ekran)
 **Repo:** github.com/yazgac97-afk/spreader-mobil · **Hazırlayan:** Eray Yazgaç
 
 Bu rehber uygulamayı devralacak yazılımcı içindir. Uygulamanın ne yaptığı, nasıl kurulduğu, ekranların davranış kuralları, veri arayüzü ve gerçek SPREAD sunucusuna bağlanma adımları burada anlatılıyor.
@@ -97,15 +97,16 @@ K/Z bu satırda yoktur; Pozisyonlar ekranındadır.
 - En iyi satışın altında **kalın ayırıcı çizgi** vardır.
 - **Son işlem fiyatı** altı çizili gösterilir.
 - **Pozisyon ortalaması** Fiyat kolonunda sarı çizgi ve ◆ ile işaretlidir.
-- **Kendi emirleri** Alışım/Satışım kolonlarında kesik çerçeveli `+5 ⇕` / `−5 ⇕` olarak görünür.
+- **Kendi emirleri** Alışım/Satışım hücresini dolduran düz bir blok olarak görünür: alışlar koyu mavi (solda açık mavi şerit), satışlar koyu kırmızı (sağda kırmızı şerit). Blokta kalan lot kalın yazar; aynı fiyatta birden çok emir varsa yanında `×2` gibi adet çıkar; kısmen dolan emirde altta sarı dolum çizgisi olur.
 
 **Dokunma kuralları (kritik):**
 
 | Hareket | Sonuç |
 |---|---|
-| Kademenin **alış tarafına** dokunmak (Alışım **veya** Alış hücresi) | O fiyattan **alış** emri |
-| Kademenin **satış tarafına** dokunmak (Satış **veya** Satışım hücresi) | O fiyattan **satış** emri |
-| Onaysız **kapalıyken** yukarıdakiler | Kademe **sarı** yanar, onay penceresi açılır; "Gönder" ile emir gider |
+| Boş **Alışım** hücresine dokunmak | O fiyattan **alış** emri |
+| Boş **Satışım** hücresine dokunmak | O fiyattan **satış** emri |
+| **Alış / Satış** (derinlik) hücrelerine dokunmak | **Hiçbir şey olmaz** (yanlışlıkla emir gitmesin diye) |
+| Onaysız **kapalıyken** yukarıdakiler | Dokunulan hücre **sarı** yanar, onay penceresi açılır; "Gönder" ile emir gider |
 | Onaysız **açıkken** yukarıdakiler | Emir **onaysız** gider |
 | **Fiyat** hücresine dokunmak | Hızlı emir menüsü açılır: o kademedeki alış/satış miktarı ve emir sayısı, sizin emirleriniz, **AL / SAT**, miktar −/+ ve 5/10 |
 | Fiyata **iki kez hızlı** dokunmak | Ladder ortalanır |

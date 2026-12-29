@@ -155,10 +155,18 @@ table.ol { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .ol tr.avg td.p::after { content: ' ◆'; font-size: 9px; color: #9c8200; }
 .ol tr.drop td { background-image: linear-gradient(rgba(255,255,255,.18), rgba(255,255,255,.18)); }
 .ol tr.dropb td.m[data-c="B"], .ol tr.drops td.m[data-c="S"] { outline: 2px dashed #fff; outline-offset: -3px; }
-.own { display: inline-flex; align-items: center; gap: 2px; border: 1px dashed #9ab; padding: 1px 5px; font-size: 11.5px; color: var(--tx); touch-action: none; min-height: 21px; }
-.own.ob { background: rgba(42,147,214,.25); } .own.os { background: rgba(218,55,56,.25); border-color: #c99; }
-.own .ar { font-size: 10px; color: var(--mut); }
-.lad-p.dense .ol td { height: 21px; font-size: 11px; } .lad-p.dense .own { min-height: 17px; padding: 0 4px; }
+.ol td.m { cursor: pointer; }
+.ol td.m.has { padding: 0; }
+.own { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; height: 100%; min-height: 25px; color: #fff; touch-action: none; user-select: none; }
+.own b { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.own em { font-style: normal; font-size: 10px; font-weight: 500; padding: 0 3px; background: rgba(0,0,0,.35); color: #e8e8e8; }
+.own.ob { background: #1c4a78; box-shadow: inset 4px 0 0 #4a97dc, inset 0 0 0 1px #4a97dc; }
+.own.os { background: #6e1a1d; box-shadow: inset -4px 0 0 #e05050, inset 0 0 0 1px #e05050; }
+.own .fb { position: absolute; left: 0; bottom: 0; height: 3px; background: #e7c400; }
+[data-theme="beyaz"] .own.ob, [data-theme="ttklasik"] .own.ob { background: #cfe2f6; color: #0d2f52; }
+[data-theme="beyaz"] .own.os, [data-theme="ttklasik"] .own.os { background: #f6d2d2; color: #5a0d10; }
+[data-theme="beyaz"] .own em, [data-theme="ttklasik"] .own em { background: rgba(0,0,0,.12); color: inherit; }
+.lad-p.dense .ol td { height: 21px; font-size: 11px; } .lad-p.dense .own { min-height: 19px; } .lad-p.dense .own b { font-size: 11.5px; }
 .lbb { flex: 0 0 auto; display: flex; align-items: center; gap: 3px; padding: 6px 4px; border-top: 1px solid var(--ln); background: var(--hd2); flex-wrap: nowrap; }
 .lbb button { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; border: 1px solid var(--btnb); padding: 0 4px; height: 32px; background: var(--btn); }
 .lbb .ort { flex: 0 0 auto; padding: 0 10px; }
