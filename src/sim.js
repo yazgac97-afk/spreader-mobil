@@ -177,7 +177,7 @@ function matchOne(o) {
   if (o.side === 'B' && o.idx >= b.askIdx) { fillOrder(o, rem, b.askIdx); b.trade(b.askIdx, rem); }
   else if (o.side === 'S' && o.idx <= b.bidIdx) { fillOrder(o, rem, b.bidIdx); b.trade(b.bidIdx, rem); }
   else if ((o.side === 'B' && o.idx === b.bidIdx) || (o.side === 'S' && o.idx === b.askIdx)) {
-    if (Math.random() < 0.06) { const q = ri(1, rem); fillOrder(o, q, o.idx); b.trade(o.idx, q); }
+    if (Math.random() < 0.025) { const q = ri(1, rem); fillOrder(o, q, o.idx); b.trade(o.idx, q); }
   }
 }
 
@@ -205,7 +205,7 @@ function stepTickets() {
   let ch = false;
   for (const t of tickets) {
     if (!(t.status === 'Yeni' || t.status === 'Kısmi')) continue;
-    if (Math.random() < 0.18) {
+    if (Math.random() < 0.04) {
       const q = ri(1, t.lot - t.filled);
       const spd = t.px;
       t.avg = (t.avg * t.filled + spd * q) / (t.filled + q);

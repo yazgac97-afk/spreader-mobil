@@ -110,3 +110,33 @@ export function longPress(el, sel, fn, ms = 550) {
   el.addEventListener('pointermove', (e) => { if (t && start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 10) clear(); });
   el.addEventListener('contextmenu', (e) => { if (e.target.closest(sel)) e.preventDefault(); });
 }
+
+// --- ayarlar ---
+const DEFAULTS = { haptic: true, fillAlert: true, keepOn: true, dense: false, split: true, confirmCancel: true };
+export const settings = {
+  get: (k) => store.get('set.' + k, DEFAULTS[k]),
+  set: (k, v) => store.set('set.' + k, v),
+};
+
+// --- titreşim ---
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+export function buzz(kind = 'light') {
+  if (!settings.get('haptic')) return;
+  try {
+    if (kind === 'fill') Haptics.notification({ type: NotificationType.Success });
+    else if (kind === 'warn') Haptics.notification({ type: NotificationType.Warning });
+    else Haptics.impact({ style: kind === 'heavy' ? ImpactStyle.Heavy : ImpactStyle.Light });
+  } catch { /* tarayıcı */ }
+}
+
+// --- ekran açık kalsın (Android yerel eklenti; tarayıcıda Wake Lock denenir) ---
+import { registerPlugin, Capacitor } from '@capacitor/core';
+const Screen = registerPlugin('Screen');
+let wake = null;
+export async function keepAwake(on) {
+  try {
+    if (Capacitor.isNativePlatform()) { await Screen.keepOn({ on }); return; }
+    if (on && navigator.wakeLock) wake = await navigator.wakeLock.request('screen');
+    else if (!on && wake) { await wake.release(); wake = null; }
+  } catch { /* desteklenmiyor */ }
+}

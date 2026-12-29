@@ -3,7 +3,7 @@
 // B/S renkli kutu, aktif satırlar parlak, bitenler soluk, fiyat 3 ondalık.
 // Dar ekranda liste görünümü (sola kaydır = Düzelt / İptal), istenirse Tablo görünümü.
 import { api } from '../api.js';
-import { fmt, fmtI, esc, store, h, sheet, confirmDlg, toast, thead, sortRows, bindSort, columnPicker, z } from '../ui.js';
+import { fmt, fmtI, esc, store, h, sheet, confirmDlg, toast, thead, sortRows, bindSort, columnPicker, z, buzz, settings } from '../ui.js';
 
 const PILL = { 'Yeni': 'p-y', 'Kısmi': 'p-k', 'Gerçekleşti': 'p-o', 'İptal': 'p-i', 'Bekliyor': 'p-y' };
 const pill = (s) => `<span class="pill ${PILL[s] || 'p-i'}">${esc(s)}</span>`;
@@ -51,6 +51,7 @@ export default {
       tableView: store.get('oms.table', false),
       hidB: store.get('oms.hidB', []), hidT: store.get('oms.hidT', []),
       sort: { k: null, dir: 1 }, swiped: null,
+      f: '', status: '', // kontrat / spread filtresi, durum filtresi
     };
     root.innerHTML = `<div class="oms-p">
       <div class="otabs" role="tablist"></div>
@@ -60,6 +61,8 @@ export default {
         <button class="sbtn" data-r="view"></button>
         <button class="sbtn red" data-r="all">Tümünü iptal</button>
       </div>
+      <div class="ofil"><div class="chips" data-r="fil"></div></div>
+      <div class="osum" data-r="sum"></div>
       <div class="obody"></div></div>`;
     const $ = (s) => root.querySelector(s);
     const body = $('.obody');
@@ -78,7 +81,7 @@ export default {
       const nB = api.orders().filter((o) => o.acct === acct && api.isActive(o)).length;
       const nT = api.tickets().filter((t) => t.acct === acct && !done(t.status)).length;
       if (!nB && !nT) { toast('Bekleyen emir yok'); return; }
-      if (!(await confirmDlg(`<b>Tümünü iptal</b><br>${acct} hesabındaki bütün bekleyen emirler (${nB} BİST emri, ${nT} ticket) iptal edilsin mi?`, { ok: 'Hepsini iptal et', cls: 'red' }))) return;
+      if (settings.get('confirmCancel') && !(await confirmDlg(`<b>Tümünü iptal</b><br>${acct} hesabındaki bütün bekleyen emirler (${nB} BİST emri, ${nT} ticket) iptal edilsin mi?`, { ok: 'Hepsini iptal et', cls: 'red' }))) return;
       api.tickets().filter((t) => t.acct === acct && !done(t.status)).forEach((t) => api.cancelTicket(t.id));
       api.cancelWhere((o) => o.acct === acct);
       toast('Bütün bekleyen emirler iptal edildi');
@@ -90,8 +93,22 @@ export default {
       const nB = api.orders().filter((o) => o.acct === acct && api.isActive(o)).length;
       const T = [['tickets', 'Tickets', nT], ['bist', 'BİST Emirleri', nB]];
       $('.otabs').innerHTML = T.map(([k, t, n]) => `<button role="tab" class="${st.tab === k ? 'on' : ''}" data-t="${k}">${t}${n ? `<span class="bd">${n}</span>` : ''}</button>`).join('');
-      $('.otabs').querySelectorAll('[data-t]').forEach((x) => (x.onclick = () => { st.tab = x.dataset.t; store.set('oms.tab', st.tab); st.sort = { k: null, dir: 1 }; render(); }));
+      $('.otabs').querySelectorAll('[data-t]').forEach((x) => (x.onclick = () => { st.tab = x.dataset.t; store.set('oms.tab', st.tab); st.sort = { k: null, dir: 1 }; st.f = ''; st.status = ''; render(); }));
     }
+    // kontrat (BİST) ya da spread (Tickets) filtresi
+    function filters() {
+      const isB = st.tab === 'bist';
+      const opts = isB ? api.contracts.map((c) => [c.sym, c.name]) : api.pairs.map((p) => [String(p.id), p.name]);
+      $('[data-r=fil]').innerHTML = [['', 'Tümü'], ...opts].map(([k, t]) => `<button class="chip ${st.f === k ? 'on' : ''}" data-f="${k}">${esc(t)}</button>`).join('');
+    }
+    root.querySelector('.ofil').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { st.f = b.dataset.f; render(); } });
+    // durum özeti: dokununca o duruma süzer
+    function summary(all) {
+      const cnt = (s) => all.filter((r) => r.status === s).length;
+      const S = [['Yeni', 'p-y'], ['Kısmi', 'p-k'], ['Gerçekleşti', 'p-o'], ['İptal', 'p-i']];
+      $('[data-r=sum]').innerHTML = S.map(([s, c]) => `<button class="sumb ${c} ${st.status === s ? 'on' : ''}" data-s="${s}">${s} <b>${cnt(s)}</b></button>`).join('');
+    }
+    root.querySelector('[data-r=sum]').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) { st.status = st.status === b.dataset.s ? '' : b.dataset.s; render(); } });
 
     function render() {
       tabs();
@@ -103,10 +120,13 @@ export default {
       const acct = ctx.acct();
       const isB = st.tab === 'bist';
       let rows = isB ? api.orders().filter((o) => o.acct === acct) : api.tickets().filter((t) => t.acct === acct);
+      if (st.f) rows = rows.filter((r) => (isB ? r.sym === st.f : String(r.pair) === st.f));
+      filters(); summary(rows);
+      if (st.status) rows = rows.filter((r) => r.status === st.status);
       if (st.hide) rows = rows.filter((r) => !done(r.status));
       const cols = (isB ? BIST_COLS : TICKET_COLS);
       rows = sortRows(rows, st.sort, cols);
-      if (!rows.length) { body.innerHTML = `<div class="ph-empty">${st.hide ? 'Bekleyen emir yok.' : 'Emir yok.'}</div>`; return; }
+      if (!rows.length) { body.innerHTML = `<div class="ph-empty">${st.hide || st.status || st.f ? 'Bu filtrede emir yok.' : 'Emir yok.'}</div>`; return; }
       if (table) {
         const vis = cols.filter((c) => !(isB ? st.hidB : st.hidT).includes(c.k));
         body.innerHTML = `<div class="tscroll"><table class="grid oms">
@@ -149,6 +169,7 @@ export default {
       if (a === 'cancel') {
         const ok = isB ? api.cancelOrder(id) : api.cancelTicket(id);
         toast(ok ? 'İptal edildi' : 'İptal edilemedi');
+        if (ok) buzz('warn');
       } else if (a === 'edit') editOrder(id);
       else if (a === 'detail') detail(id);
     }
@@ -175,7 +196,10 @@ export default {
       const r = (isB ? api.orders() : api.tickets()).find((x) => x.id === id);
       if (!r) return;
       const cols = isB ? BIST_COLS : TICKET_COLS;
-      const el = h(`<div><table class="kv">${cols.map((c) => `<tr><th>${esc(c.t)}</th><td>${c.f ? c.f(r) : esc(r[c.k])}</td></tr>`).join('')}</table>
+      const legs = isB ? [] : api.orders().filter((o) => o.tid === r.id);
+      const legT = legs.length ? `<div class="pgt">BACAKLAR (BİST EMİRLERİ)</div><div class="tscroll"><table class="grid"><tr><th>Sembol</th><th>Yön</th><th class="n">Lot</th><th class="n">Gerç.</th><th class="n">Fiyat</th><th>Durum</th></tr>
+        ${legs.map((o) => `<tr><td>${esc(o.sym)}</td><td>${sbox(o.side)}</td><td class="n">${fmtI(o.qty)}</td><td class="n">${bar(o.filled, o.qty, o.status)}${fmtI(o.filled)}</td><td class="n">${fmt(o.px, 3)}</td><td>${pill(o.status)}</td></tr>`).join('')}</table></div>` : '';
+      const el = h(`<div><table class="kv">${cols.map((c) => `<tr><th>${esc(c.t)}</th><td>${c.f ? c.f(r) : esc(r[c.k])}</td></tr>`).join('')}</table>${legT}
         ${done(r.status) ? '' : `<div class="row2">${isB && !r.leg ? '<button class="btn" data-a="edit">Düzelt</button>' : ''}<button class="btn red" data-a="cancel">İptal</button></div>`}</div>`);
       const sh = sheet(isB ? `Emir ${r.id}` : `Ticket ${r.id}`, el);
       el.querySelectorAll('[data-a]').forEach((x) => (x.onclick = () => { sh.close(); act(x.dataset.a, id); }));

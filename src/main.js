@@ -1,19 +1,19 @@
 // SPREAD Mobil — uygulama iskeleti.
 // Üç ekran: Ladder (emir ve kademeler), OMS (BİST Emirleri ve Tickets), Pozisyonlar (FX vadeli).
 // Kapalı ekran (dar): tek panel + alt menü (Ladder, OMS, Pozisyon).
-// Açık ekran (≥ 600 dp): iki panel yan yana, varsayılan solda Ladder, sağda OMS.
+// Açık ekran (≥ 600 dp): solda Ladder, sağda OMS; Ayarlar'dan sağ taraf bölünürse altında Pozisyonlar.
 import '@fontsource/roboto/400.css';
 import '@fontsource/roboto/500.css';
 import '@fontsource/roboto/700.css';
 import './style.css';
 import { App as CapApp } from '@capacitor/app';
 import { api } from './api.js';
-import { esc, store, h, sheet, confirmDlg, toast } from './ui.js';
+import { esc, fmt, fmtI, store, h, sheet, confirmDlg, toast, settings, buzz, keepAwake } from './ui.js';
 import ladder from './panels/ladder.js';
 import oms from './panels/oms.js';
 import positions from './panels/positions.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 const PANELS = [ladder, oms, positions];
 const P = (id) => PANELS.find((p) => p.id === id);
@@ -23,7 +23,7 @@ const NAV = [['ladder', 'Ladder'], ['oms', 'OMS'], ['positions', 'Pozisyon']];
 const app = {
   acct: 'MRS',
   wide: false,
-  layout: store.get('layout', { one: 'ladder', left: 'ladder', right: 'oms' }),
+  layout: { one: 'ladder', left: 'ladder', right: 'oms', right2: 'positions', ...store.get('layout', {}) },
   max: null, // açık ekranda büyütülmüş panel (0 | 1 | null)
   focus: 0,
   panes: [],
@@ -62,7 +62,26 @@ function shell() {
   document.querySelector('[data-r=user]').onclick = userMenu;
   const tickClock = () => { const c = document.querySelector('[data-r=clock]'); if (c) c.textContent = new Date().toTimeString().slice(0, 8); };
   tickClock(); setInterval(tickClock, 1000);
+  keepAwake(settings.get('keepOn'));
+  watchFills();
   layout(true);
+}
+
+// Gerçekleşme bildirimi: kendi emirlerinizden biri dolunca kısa bildirim + titreşim
+function watchFills() {
+  let seen = api.fills().length;
+  api.on('orders', () => {
+    const all = api.fills();
+    const n = all.length - seen;
+    seen = all.length;
+    if (n <= 0 || !settings.get('fillAlert')) return;
+    const mine = all.slice(0, n).filter((f) => f.acct === app.acct);
+    if (!mine.length) return;
+    const f = mine[0], c = api.contract(f.sym);
+    const more = mine.length > 1 ? ` (+${mine.length - 1} işlem daha)` : '';
+    toast(`Gerçekleşti: ${f.side === 'B' ? 'Alış' : 'Satış'} ${fmtI(f.q)} ${c?.name || f.sym} @ ${fmt(f.px, c?.dec ?? 3)}${more}`, f.side === 'B' ? 'blue' : 'red');
+    buzz('fill');
+  });
 }
 
 function layout(force) {
@@ -77,14 +96,17 @@ function layout(force) {
   if (wide) {
     mountPane(0, app.layout.left);
     main.append(h('<div class="hinge" aria-hidden="true"></div>'));
-    mountPane(1, app.layout.right);
+    const rcol = h('<div class="rcol"></div>');
+    main.append(rcol);
+    mountPane(1, app.layout.right, null, rcol);
+    if (settings.get('split')) mountPane(2, app.layout.right2, null, rcol);
     applyMax();
   } else mountPane(0, app.layout.one);
   nav();
 }
 
-function mountPane(i, id, opts) {
-  const main = document.getElementById('panes');
+function mountPane(i, id, opts, parent) {
+  const main = parent || document.getElementById('panes');
   const panel = P(id) || ladder;
   const sec = h(`<section class="pane" data-pane="${i}">
     <div class="ph"><button class="pt" aria-label="Paneli değiştir"><span class="ptt"></span> ▾</button>
@@ -121,16 +143,20 @@ function mountPane(i, id, opts) {
 }
 function markFocus() { app.panes.forEach((p, k) => p?.sec.classList.toggle('focus', app.wide && k === app.focus)); }
 function applyMax() {
-  app.panes.forEach((p, k) => p.sec.classList.toggle('hidden', app.max != null && k !== app.max));
+  app.panes.forEach((p, k) => p?.sec.classList.toggle('hidden', app.max != null && k !== app.max));
   document.querySelector('.hinge')?.classList.toggle('hidden', app.max != null);
-  app.panes.forEach((p, k) => { const b = p.sec.querySelector('[data-r=max]'); if (b) b.textContent = app.max === k ? '⧉' : '⛶'; });
+  document.querySelector('.rcol')?.classList.toggle('hidden', app.max === 0);
+  app.panes.forEach((p, k) => { const b = p?.sec.querySelector('[data-r=max]'); if (b) b.textContent = app.max === k ? '⧉' : '⛶'; });
 }
 
 function openPanel(id, opts, fromPane = 0) {
   if (app.wide) {
-    // açık ekranda: menüden seçilen panel o tarafa; bir panelin içinden açılan (ör. Market View → Ladder) öbür tarafa
-    const t = opts?.from === 'menu' ? fromPane : (fromPane === 0 ? 1 : 0);
-    app.layout[t === 0 ? 'left' : 'right'] = id;
+    // açık ekranda: menüden seçilen panel o tarafa; bir panelin içinden açılan (ör. Pozisyonlar → Ladder):
+    // o panel zaten açıksa orada yenilenir, değilse öbür tarafta açılır
+    const open = app.panes.findIndex((p) => p?.id === id);
+    const t = opts?.from === 'menu' ? fromPane : open >= 0 ? open : (fromPane === 0 ? 1 : 0);
+    if (opts?.from !== 'menu' && open >= 0 && !opts?.sym) { app.focus = t; markFocus(); buzz(); return; }
+    app.layout[['left', 'right', 'right2'][t]] = id;
     store.set('layout', app.layout);
     mountPane(t, id, opts);
     app.focus = t; markFocus();
@@ -154,7 +180,7 @@ function nav() {
 function panelMenu(paneIdx) {
   const cur = app.panes[paneIdx]?.id;
   const el = h(`<div class="pmenu">
-    ${app.wide ? `<div class="seg wide"><button data-pi="0" class="${paneIdx === 0 ? 'on' : ''}">Sol panel</button><button data-pi="1" class="${paneIdx === 1 ? 'on' : ''}">Sağ panel</button></div>` : ''}
+    ${app.wide ? `<div class="seg wide">${(app.panes[2] ? ['Sol', 'Sağ üst', 'Sağ alt'] : ['Sol panel', 'Sağ panel']).map((t, k) => `<button data-pi="${k}" class="${paneIdx === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}
     <div class="pg">${PANELS.map((p) => `<button data-id="${p.id}" class="${p.id === cur ? 'on' : ''}">${esc(p.title)}</button>`).join('')}</div></div>`);
   let target = paneIdx;
   const sh = sheet('Panel seç', el);
@@ -167,11 +193,33 @@ function userMenu() {
   const el = h(`<div class="pmenu">
     <div class="who"><b>ERAY</b><span class="mut">ADMIN</span></div>
     <div class="pg"><div class="pgt">TEMA</div>${THEMES.map(([k, n]) => `<button data-t="${k}" class="${k === t ? 'on' : ''}">${n}</button>`).join('')}</div>
-    <div class="pg"><button data-r="about">Hakkında</button><button data-r="out" class="redt">Çıkış</button></div></div>`);
+    <div class="pg"><button data-r="set">Ayarlar</button><button data-r="about">Hakkında</button><button data-r="out" class="redt">Çıkış</button></div></div>`);
   const sh = sheet('Kullanıcı', el);
   el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { setTheme(b.dataset.t); el.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === b)); }));
+  el.querySelector('[data-r=set]').onclick = () => { sh.close(); settingsMenu(); };
   el.querySelector('[data-r=about]').onclick = () => { sh.close(); confirmDlg(`<b>SPREAD Mobil ${VERSION}</b><br>${api.live ? 'Canlı bağlantı' : 'DEMO: veriler örnektir, emir gitmez.'}`, { ok: 'Tamam', cancel: 'Kapat' }); };
   el.querySelector('[data-r=out]').onclick = async () => { sh.close(); if (await confirmDlg('Çıkış yapılsın mı?', { ok: 'Çıkış', cls: 'red' })) { store.set('in', false); location.reload(); } };
+}
+
+function settingsMenu() {
+  const S = [
+    ['haptic', 'Titreşim', 'Emir gönderme, taşıma ve iptalde kısa titreşim'],
+    ['fillAlert', 'Gerçekleşme bildirimi', 'Emriniz dolunca ekranın altında bildirim ve titreşim'],
+    ['keepOn', 'Ekran açık kalsın', 'Uygulama açıkken ekran kararmaz'],
+    ['confirmCancel', 'Toplu iptalde onay sor', 'Alışları / Satışları / Tümünü iptal öncesi onay'],
+    ['dense', 'Sıkı Ladder satırları', 'Daha çok kademe sığar'],
+    ['split', 'Açık ekranda sağı böl', 'Sağda üstte OMS, altta Pozisyonlar'],
+  ];
+  const el = h(`<div class="setl">${S.map(([k, t, d]) => `<label class="setr"><span><b>${t}</b><small>${d}</small></span><input type="checkbox" class="sw" data-k="${k}" ${settings.get(k) ? 'checked' : ''}></label>`).join('')}</div>`);
+  sheet('Ayarlar', el);
+  el.addEventListener('change', (e) => {
+    const k = e.target.dataset.k; if (!k) return;
+    settings.set(k, e.target.checked);
+    if (k === 'keepOn') keepAwake(e.target.checked);
+    if (k === 'split' && app.wide) { app.max = null; layout(true); }
+    if (k === 'haptic' && e.target.checked) buzz();
+    bus.emit('settings');
+  });
 }
 
 // ---------------- Android geri tuşu ----------------

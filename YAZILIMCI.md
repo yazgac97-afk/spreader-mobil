@@ -1,6 +1,6 @@
 # SPREAD Mobil — yazılımcı için teslim notu
 
-Sürüm: **1.0.1** (DEMO). Hesap: yalnızca **MRS**.
+Sürüm: **1.1.0** (DEMO). Hesap: yalnızca **MRS**.
 
 ## 1. Ne var, ne yok
 
@@ -24,10 +24,11 @@ Trader, Market View, One Click ve bot ekranları bilerek konmadı.
 src/main.js            iskelet: giriş ekranı, üst bar, kapalı/açık ekran düzeni, alt menü, Android geri tuşu
 src/api.js             ekranların kullandığı TEK arayüz  ← gerçek bağlantı buraya
 src/sim.js             DEMO simülatör (gerçek bağlantıdan sonra silinebilir)
-src/ui.js              ortak yardımcılar (sayı biçimi 1,234.50, alt sayfa, onay penceresi, bildirim, kalıcı ayarlar)
+src/ui.js              ortak yardımcılar (sayı biçimi 1,234.50, alt sayfa, onay penceresi, bildirim, kalıcı ayarlar, titreşim, ekran açık kalsın)
 src/style.css          TT Dark varsayılan + 5 tema
 src/panels/*.js        üç ekran
 android/               Capacitor 8 Android projesi (imza: android/app/stable.keystore, şifre "android")
+                       ScreenPlugin.java: 'Ekran açık kalsın' için küçük yerel eklenti (FLAG_KEEP_SCREEN_ON)
 .github/workflows/apk.yml   main'e her push'ta APK derler, Releases'e koyar
 tests/unit.mjs         simülatör ve emir akışı testleri (npm test)
 ```
@@ -80,6 +81,8 @@ $$\text{fiyat} = \text{idx} \times \text{tick}$$
 | `orders` | Emir ya da ticket eklendi veya durumu değişti. Ladder ve OMS yenilenir. |
 | `pos` | Pozisyon değişti. |
 
+`fills()` listesine yeni kayıt eklenip `orders` olayı tetiklenince uygulama "Gerçekleşti" bildirimi ve titreşim verir (`src/main.js` → `watchFills`). Gerçekleşme kaydı: `{ time, acct, sym, side, q, px, oid }`.
+
 Sunucudan gelen akış (websocket vb.) bu üç olayı tetiklemeli.
 
 ### Eylemler
@@ -103,6 +106,13 @@ Gerçek sürümde kullanıcı adı ve şifre burada alınmalı. Oturum anahtarı
 
 ## 5. Ekran davranışı (değiştirilmemesi istenenler)
 
+**1.1.0'da eklenenler:**
+- **Ladder:** üstte kontrat sekmeleri (USDTRY 12 / 01 / 02, EURTRY 12). Bilgi şeridinde pozisyon @ ortalama, açık K/Z, spread (tick) ve bekleyen alış/satış sayısı; şeride dokununca Pozisyonlar açılır. Pozisyon ortalamasının kademesi Fiyat kolonunda sarı çizgi ve ◆ ile işaretli. Fiyata dokununca açılan menüde o kademedeki alış/satış miktarı, emir sayısı ve sizin emirleriniz görünür; hızlı miktar 5 / 10.
+- **OMS:** kontrat (BİST) / spread (Tickets) filtre sekmeleri. Durum özeti (Yeni, Kısmi, Gerçekleşti, İptal sayıları); bir duruma dokununca liste o duruma süzülür. Ticket detayında bacakları (BİST emirleri) dolum çubuğuyla gösterilir.
+- **Pozisyonlar:** her kontratta bekleyen alış/satış lotu. Altta "Bugünkü gerçekleşmeler" listesi.
+- **Ayarlar** (Kullanıcı menüsü): Titreşim, Gerçekleşme bildirimi, Ekran açık kalsın, Toplu iptalde onay sor, Sıkı Ladder satırları, Açık ekranda sağı böl (sağda üstte OMS, altta Pozisyonlar; varsayılan açık).
+
+
 **Ladder:**
 - Kolonlar: Alışım / Alış / Fiyat / Satış / Satışım.
 - Alış ve satış hücrelerinde miktarın yanında küçük emir sayısı görünür.
@@ -124,7 +134,7 @@ Gerçek sürümde kullanıcı adı ve şifre burada alınmalı. Oturum anahtarı
 
 **Ekran düzeni:**
 - 600 dp'den dar ekranda (Fold kapalı) tek panel ve alt menü.
-- 600 dp ve üstünde (Fold açık) iki panel: solda Ladder, sağda OMS.
+- 600 dp ve üstünde (Fold açık): solda Ladder; sağda üstte OMS, altta Pozisyonlar (Ayarlar'dan kapatılırsa sağda tek panel).
 - ⇄ iki paneli yer değiştirir, ⛶ paneli büyütür.
 
 **Sayı biçimi:** `1,234.50`.
