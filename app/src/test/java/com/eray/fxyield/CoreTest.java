@@ -59,7 +59,7 @@ public class CoreTest {
         assertEquals(7, l.get(3).qty, 0);
     }
 
-    private static JSONObject snap(double b, double a, double f, double g, int q) {
+    private static JSONObject snap(double b, double a, double f, double g, int q) throws org.json.JSONException {
         return new JSONObject("{\"data\":[{\"symbol\":\"USDTRY\",\"price\":51.67,\"bid\":" + b + ",\"ask\":" + a + ",\"changePercent\":0.05,\"ceiling\":null},{\"symbol\":\"F_USDTRY0127\",\"price\":52.956,\"bid\":" + f + ",\"ask\":" + g + ",\"quantity\":" + q + ",\"volume\":1000}]}");
     }
 
