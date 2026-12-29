@@ -56,6 +56,14 @@ adb shell cmd statusbar expand-notifications; sleep 3; shot 19_bildirim; adb she
 T=$(adb shell am stack list | tr -d '\r' | grep fxyield | grep -o "taskId=[0-9]*" | head -1 | cut -d= -f2); echo "gorev $T"
 adb shell am stack remove $T; sleep 5; shot 20_silinince_yuzen
 adb shell dumpsys activity services $P | grep -m2 "isForeground\|ServiceRecord"
+# ekran kapalıyken alarm; ikinci tur derin uykuda, pil izni verilmiş halde
+say(){ adb shell dumpsys notification --noredact | grep -c "USDTRY fiyat alış ≥ 52"; }
+for tur in kapali derin; do
+  go --ef alarm 52; sleep 6; adb shell input keyevent HOME; sleep 2; adb shell input keyevent SLEEP; sleep 3
+  [ $tur = derin ] && { adb shell dumpsys deviceidle whitelist +$P; adb shell dumpsys battery unplug; adb shell dumpsys deviceidle force-idle; }
+  A=$(say); touch /tmp/t/yukselt; sleep 45; echo "ekran $tur: once $A sonra $(say)"; rm /tmp/t/yukselt
+  adb shell dumpsys deviceidle unforce >/dev/null; adb shell dumpsys battery reset; adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard; sleep 2
+done
 # sorgu sınırı
 touch /tmp/t/sinir; sleep 45; go; sleep 5; shot 21_sinir; rm /tmp/t/sinir; sleep 65; shot 22_sinir_sonrasi
 python3 - <<'P' | tee $O/sorgu.txt

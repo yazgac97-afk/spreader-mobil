@@ -9,7 +9,7 @@ def tool(n,a):
     if n=='marketSnapshot':
         o=[]
         for s in a['symbols']:
-            if s=='USDTRY': b=51.6655+j();o.append(dict(symbol=s,price=b,bid=b,ask=b+.01,volume=0,quantity=9));continue
+            if s=='USDTRY': b=51.6655+j()+(1 if os.path.exists('/tmp/t/yukselt') else 0);o.append(dict(symbol=s,price=b,bid=b,ask=b+.01,volume=0,quantity=9));continue
             b,k,q,oi=B[s[-4:]]
             if q>100 and random.random()<.5: Q[s[-4:]]+=random.randint(1,40)
             q=Q[s[-4:]];x=j() if b else 0
