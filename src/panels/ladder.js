@@ -3,7 +3,7 @@
 // Dokunma: kademenin alış tarafı (Alışım/Alış) = alış, satış tarafı (Satış/Satışım) = satış (Onaysız kapalıysa onay sorulur; o kademe sarı yanar),
 // Fiyat = hızlı emir menüsü, çift dokunma = ortala, kendi emrini basılı tut + sürükle = taşı (onaysız).
 // Üstte: kontrat kutusu (yazdıkça süzülen liste), Onaysız, miktar ve 1/5/10/50, Boş kademeleri göster; ince bilgi satırı:
-// son fiyat + LTQ (yukarı yeşil / aşağı kırmızı), değişim, net pozisyon (long mavi / short kırmızı), K/Z.
+// son fiyat, Lot (son işlemin miktarı; fiyat yükseldiyse yeşil, düştüyse kırmızı), değişim, net pozisyon (long mavi / short kırmızı), VWAP.
 // Altta: emir sayılı Alışları / Tümünü / Satışları iptal, VWAP, Ortala.
 import { api } from '../api.js';
 import { fmt, fmtI, esc, store, h, sheet, confirmDlg, toast, buzz, settings } from '../ui.js';
@@ -36,10 +36,10 @@ export default {
         <button class="bks" data-r="empty">Boş kademeleri göster</button>
       </div>
       <div class="hdr">
-        <span>Son <b data-r="last"></b><i class="ltq" data-r="ltq"></i></span>
+        <span>Son <b data-r="last"></b></span>
+        <span>Lot <i class="ltq" data-r="ltq"></i></span>
         <span>Değ. <b data-r="chg"></b></span>
         <span class="npos" data-r="npos">Net Poz <b></b></span>
-        <span data-r="kz"></span>
         <span>VWAP <b data-r="vwap"></b></span>
       </div>
       <div class="lad-wrap">
@@ -108,7 +108,6 @@ export default {
       $('[data-r=last]').textContent = fmt(last, d);
       const L = $('[data-r=ltq]'); L.textContent = fmtI(bk.ltq || 0); L.className = 'ltq ' + (bk.ltqDir > 0 ? 'up' : bk.ltqDir < 0 ? 'dn' : 'eq');
       const C = $('[data-r=chg]'); C.textContent = `${ch > 0 ? '+' : ''}${fmt(pct, 2)}%`; C.className = ch > 0 ? 'pos' : ch < 0 ? 'neg' : '';
-      $('[data-r=kz]').innerHTML = p.qty ? `K/Z <b class="${p.open > 0.004 ? 'pos' : p.open < -0.004 ? 'neg' : 'z'}">${p.open > 0.004 ? '+' : ''}${fmt(p.open, 2)}</b>` : '';
       const my = mine();
       const n = { B: my.filter((o) => o.side === 'B').length, S: my.filter((o) => o.side === 'S').length };
       n.A = n.B + n.S;

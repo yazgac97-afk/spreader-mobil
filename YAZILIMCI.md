@@ -1,6 +1,6 @@
 # SPREAD Mobil — yazılımcı için teslim notu
 
-Sürüm: **1.3.0** (DEMO). Hesap: yalnızca **MRS**.
+Sürüm: **1.3.1** (DEMO). Hesap: yalnızca **MRS**.
 
 ## 1. Ne var, ne yok
 
@@ -110,7 +110,7 @@ Gerçek sürümde kullanıcı adı ve şifre burada alınmalı. Oturum anahtarı
 **1.3.0 — SPREAD masaüstü / TT görünümü (geçerli):**
 - Düz ve köşeli tasarım: yuvarlak köşe, hap, gölge yok. Ladder masaüstüyle aynı: mavi alış, kırmızı satış blokları, gri fiyat kolonu; kontrat kutusu, Onaysız (onay kutusu), miktar ve 1/5/10/50, mavi "Boş kademeleri göster" düğmesi; altta emir sayılı Alışları / Tümünü / Satışları iptal ve Ortala.
 - **Ladder'da emir:** kademenin alış tarafına (Alışım veya Alış hücresi) dokunmak o fiyattan alış, satış tarafına (Satış veya Satışım) dokunmak satış emri gönderir. Onaysız kapalıysa o kademe sarı yanar ve onay sorulur. Fiyata dokunmak AL/SAT menüsünü açar; fiyata iki kez hızlı dokunmak ortalar.
-- **Bilgi satırı** (TT MD Trader'dan): Son fiyat + LTQ (son işlem miktarı; fiyat yükseldiyse yeşil, düştüyse kırmızı, aynıysa beyaz), Değ. (önceki kapanışa göre %), Net Poz (long mavi, short kırmızı; dokununca Pozisyonlar), K/Z, VWAP.
+- **Bilgi satırı** (TT MD Trader'dan): Son fiyat, Lot (son işlemin miktarı, TT'deki LTQ; fiyat önceki işleme göre yükseldiyse yeşil, düştüyse kırmızı, aynıysa beyaz), Değ. (önceki kapanışa göre %), Net Poz (long mavi, short kırmızı; dokununca Pozisyonlar), VWAP. K/Z bu satırda yok (Pozisyonlar ekranında).
 - **Kontrat seçimi:** kontrat kutusuna dokununca arama kutulu liste açılır, yazdıkça süzülür (Ladder, Derinlik, OMS filtresi). Liste: USDTRY 12/01/02/03/04/06, EURTRY 12/01/02/03 (demo).
 - **Derinlik'ten emir:** "Emir gir" düğmesi ya da bir kademeye dokunmak emir biletini açar (Alış/Satış, Limit/Piyasa, fiyat, miktar). Detay Bilgileri varsayılan kapalı.
 

@@ -127,7 +127,7 @@ input.sw { width: 18px; height: 18px; accent-color: var(--blue); margin: 0; flex
 .hdr { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 4px 8px 6px; font-size: 11px; color: var(--mut); flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .hdr::-webkit-scrollbar { display: none; }
 .hdr b { color: var(--tx); font-weight: 600; }
-.ltq { font-style: normal; display: inline-block; min-width: 20px; padding: 0 4px; margin-left: 4px; text-align: center; font-weight: 600; font-size: 11px; background: #e8e8e8; color: #111; }
+.ltq { font-style: normal; display: inline-block; min-width: 20px; padding: 0 4px; margin-left: 2px; text-align: center; font-weight: 600; font-size: 11px; background: #e8e8e8; color: #111; }
 .ltq.up { background: #3c8c3c; color: #fff; } .ltq.dn { background: #b33232; color: #fff; }
 .npos { padding: 1px 6px; border: 1px solid var(--btnb); cursor: pointer; }
 .npos.long { background: var(--bid); border-color: var(--bid); color: #fff; } .npos.long b { color: #fff; }

@@ -14,7 +14,7 @@ import oms from './panels/oms.js';
 import positions from './panels/positions.js';
 import depth from './panels/depth.js';
 
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 
 const PANELS = [ladder, depth, oms, positions];
 const P = (id) => PANELS.find((p) => p.id === id);
