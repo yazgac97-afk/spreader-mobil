@@ -13,6 +13,7 @@ const bar = (f, q, st) => {
   const col = st === 'İptal' ? '#7A7A7A' : w >= 100 ? '#8CCB5E' : w > 0 ? '#EFE765' : '#2A93D6';
   return `<span class="bar"><i style="width:${Math.max(w, 2)}%;background:${col}"></i></span>`;
 };
+const SC = { 'Yeni': 's-y', 'Kısmi': 's-k', 'Gerçekleşti': 's-o', 'İptal': 's-i' };
 const done = (s) => !(s === 'Yeni' || s === 'Kısmi' || s === 'Bekliyor');
 
 const BIST_COLS = [
@@ -142,7 +143,7 @@ export default {
     }
     const bistItem = (o) => {
       const rem = done(o.status) ? 0 : o.qty - o.filled;
-      return `<div class="oit ${done(o.status) ? 'done' : 'live'}" data-id="${o.id}">
+      return `<div class="oit ${done(o.status) ? 'done' : 'live'} ${SC[o.status] || ''}" data-id="${o.id}">
         <div class="oit-in">
           <div class="l1">${sbox(o.side)}<b>${esc(o.sym)}</b><span>${fmtI(o.qty)} @ ${fmt(o.px, 3)}</span>${pill(o.status)}</div>
           <div class="l2">${bar(o.filled, o.qty, o.status)}<span>Gerç. <span class="${z(o.filled)}">${fmtI(o.filled)}</span></span><span>Kalan <b class="${z(rem)}">${fmtI(rem)}</b></span>
@@ -153,7 +154,7 @@ export default {
     };
     const ticketItem = (t) => {
       const rem = done(t.status) ? 0 : t.lot - t.filled;
-      return `<div class="oit ${done(t.status) ? 'done' : 'live'}" data-id="${t.id}">
+      return `<div class="oit ${done(t.status) ? 'done' : 'live'} ${SC[t.status] || ''}" data-id="${t.id}">
         <div class="oit-in">
           <div class="l1">${sbox(t.side)}<b>${esc(t.ticker)}</b><span>${t.type} · ${fmtI(t.lot)} @ ${fmt(t.px, 3)}</span>${pill(t.status)}</div>
           <div class="l2">${bar(t.filled, t.lot, t.status)}<span>Gerç. <span class="${z(t.filled)}">${fmtI(t.filled)}</span></span><span>Kalan <b class="${z(rem)}">${fmtI(rem)}</b></span>

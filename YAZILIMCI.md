@@ -1,14 +1,15 @@
 # SPREAD Mobil — yazılımcı için teslim notu
 
-Sürüm: **1.1.0** (DEMO). Hesap: yalnızca **MRS**.
+Sürüm: **1.2.0** (DEMO). Hesap: yalnızca **MRS**.
 
 ## 1. Ne var, ne yok
 
-Uygulamada üç ekran var:
+Uygulamada dört ekran var:
 
 | Ekran | Dosya | İş |
 |---|---|---|
 | Ladder | `src/panels/ladder.js` | Kademeleri göstermek, emir göndermek, emir taşımak, iptal |
+| Derinlik | `src/panels/depth.js` | Matriks tarzı tahta: detay bilgileri, alış/satış baskısı, 10 kademe derinlik ve toplamlar, gerçekleşen işlemler |
 | OMS | `src/panels/oms.js` | BİST Emirleri ve Tickets sekmeleri |
 | Pozisyonlar | `src/panels/positions.js` | FX vadeli pozisyonlar (USDTRY, EURTRY) |
 
@@ -50,7 +51,7 @@ $$\text{fiyat} = \text{idx} \times \text{tick}$$
 | `accounts` | `['MRS']` |
 | `contracts` | `[{ sym:'F_USDTRY1226', name:'USDTRY 12', tick:0.001, dec:4, mult:1000 }, …]` |
 | `contract(sym)` | tek kontrat |
-| `book(sym)` | `{ bidIdx, askIdx, bids: Map(idx → {q, n}), asks: Map(idx → {q, n}), px(idx), vwap, last }` — `q` miktar, `n` emir sayısı, `last` son işlem kademesi |
+| `book(sym)` | `{ bidIdx, askIdx, bids: Map(idx → {q, n}), asks: Map(idx → {q, n}), px(idx), vwap, last, trades, vol, cnt, open, high, low, prevClose, vNum }` — `q` miktar, `n` emir sayısı, `last` son işlem kademesi, `trades` gerçekleşen işlemler (yeniden eskiye `{ time, idx, px, q, side }`, `side` 'B' alıcı / 'S' satıcı tarafından), `vol` toplam lot, `cnt` işlem sayısı, `vNum` Σ fiyat×lot |
 | `orders()` | BİST emirleri listesi (yeniden eskiye) |
 | `tickets()` | Tickets listesi (yeniden eskiye) |
 | `symPos(acct)` | `{ [sym]: { qty, cost, realized } }` — `qty` net lot (+ alış, − satış), `cost` = ort. fiyat × \|qty\|, `realized` fiyat farkı toplamı (çarpan uygulanmamış) |
@@ -106,6 +107,13 @@ Gerçek sürümde kullanıcı adı ve şifre burada alınmalı. Oturum anahtarı
 
 ## 5. Ekran davranışı (değiştirilmemesi istenenler)
 
+**1.2.0 — yeni görünüm:**
+- Yazı tipi Roboto, rakamlar sabit genişlikte. Kart yapısı, yuvarlatılmış köşeler, simgeli alt menü (Ladder, Derinlik, OMS, Pozisyon).
+- **Temalar:** TT Dark (varsayılan), Gece, Siyah (OLED), Grafit, Beyaz, TT Klasik, Yüksek kontrast. Hepsi `src/style.css` başındaki renk değişkenleriyle tanımlı.
+- **Ladder:** üstte fiyat kartı (son fiyat yukarı/aşağı renkli; en iyi alış/satış ve miktarları; spread, VWAP; pozisyon, K/Z, bekleyen). Alış/Satış hücrelerinde miktara göre derinlik çubuğu. En iyi alış fiyatı mavi, en iyi satış kırmızı; aradaki boş kademeler soluk. Son işlem fiyatı çerçeveli, pozisyon ortalaması sarı ◆. Kendi emirleriniz renkli hap; basılı tutup sürüklenir. Miktar −/+ ve 1/5/10/50; Onaysız ve Boş kademeleri göster anahtar. "Ortala" düğmesi Ladder'ın üstünde yüzer.
+- **Derinlik:** kademeye dokununca o kontratın Ladder'ı açılır. Tavan/Taban şu an örnek (önceki kapanış ±%10); gerçek değer sunucudan gelmeli.
+
+
 **1.1.0'da eklenenler:**
 - **Ladder:** üstte kontrat sekmeleri (USDTRY 12 / 01 / 02, EURTRY 12). Bilgi şeridinde pozisyon @ ortalama, açık K/Z, spread (tick) ve bekleyen alış/satış sayısı; şeride dokununca Pozisyonlar açılır. Pozisyon ortalamasının kademesi Fiyat kolonunda sarı çizgi ve ◆ ile işaretli. Fiyata dokununca açılan menüde o kademedeki alış/satış miktarı, emir sayısı ve sizin emirleriniz görünür; hızlı miktar 5 / 10.
 - **OMS:** kontrat (BİST) / spread (Tickets) filtre sekmeleri. Durum özeti (Yeni, Kısmi, Gerçekleşti, İptal sayıları); bir duruma dokununca liste o duruma süzülür. Ticket detayında bacakları (BİST emirleri) dolum çubuğuyla gösterilir.
@@ -133,7 +141,7 @@ Gerçek sürümde kullanıcı adı ve şifre burada alınmalı. Oturum anahtarı
 - Dar ekranda liste görünümü açılır; sola kaydırınca Düzelt ve İptal çıkar.
 
 **Ekran düzeni:**
-- 600 dp'den dar ekranda (Fold kapalı) tek panel ve alt menü.
+- 600 dp'den dar ekranda (Fold kapalı) tek panel ve simgeli alt menü (Ladder, Derinlik, OMS, Pozisyon).
 - 600 dp ve üstünde (Fold açık): solda Ladder; sağda üstte OMS, altta Pozisyonlar (Ayarlar'dan kapatılırsa sağda tek panel).
 - ⇄ iki paneli yer değiştirir, ⛶ paneli büyütür.
 

@@ -1,6 +1,6 @@
 // SPREAD Mobil — uygulama iskeleti.
-// Üç ekran: Ladder (emir ve kademeler), OMS (BİST Emirleri ve Tickets), Pozisyonlar (FX vadeli).
-// Kapalı ekran (dar): tek panel + alt menü (Ladder, OMS, Pozisyon).
+// Dört ekran: Ladder (emir ve kademeler), Derinlik (Matriks tarzı tahta + gerçekleşen işlemler), OMS (BİST Emirleri ve Tickets), Pozisyonlar (FX vadeli).
+// Kapalı ekran (dar): tek panel + alt menü (Ladder, Derinlik, OMS, Pozisyon).
 // Açık ekran (≥ 600 dp): solda Ladder, sağda OMS; Ayarlar'dan sağ taraf bölünürse altında Pozisyonlar.
 import '@fontsource/roboto/400.css';
 import '@fontsource/roboto/500.css';
@@ -12,13 +12,21 @@ import { esc, fmt, fmtI, store, h, sheet, confirmDlg, toast, settings, buzz, kee
 import ladder from './panels/ladder.js';
 import oms from './panels/oms.js';
 import positions from './panels/positions.js';
+import depth from './panels/depth.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 
-const PANELS = [ladder, oms, positions];
+const PANELS = [ladder, depth, oms, positions];
 const P = (id) => PANELS.find((p) => p.id === id);
-const THEMES = [['ttklasik', 'TT Klasik'], ['ttdark', 'TT Dark'], ['siyah', 'Siyah'], ['beyaz', 'Beyaz'], ['gece', 'Gece'], ['kontrast', 'Yüksek kontrast']];
-const NAV = [['ladder', 'Ladder'], ['oms', 'OMS'], ['positions', 'Pozisyon']];
+const THEMES = [['ttdark', 'TT Dark'], ['gece', 'Gece'], ['siyah', 'Siyah (OLED)'], ['grafit', 'Grafit'], ['beyaz', 'Beyaz'], ['ttklasik', 'TT Klasik'], ['kontrast', 'Yüksek kontrast']];
+const NAV = [['ladder', 'Ladder'], ['depth', 'Derinlik'], ['oms', 'OMS'], ['positions', 'Pozisyon']];
+const ICON = {
+  ladder: '<svg viewBox="0 0 24 24"><path d="M4 5h7M4 9h5M4 13h7M13 11h7M15 15h5M13 19h7" /></svg>',
+  depth: '<svg viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M4 7h5M5 11h4M3 15h6M6 19h3M15 7h5M15 11h3M15 15h6M15 19h4"/></svg>',
+  oms: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 12.5h8M8 16h5"/></svg>',
+  positions: '<svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
+  user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19c1.2-3.4 4-5 7-5s5.8 1.6 7 5"/></svg>',
+};
 
 const app = {
   acct: 'MRS',
@@ -54,8 +62,8 @@ function shell() {
       <span class="lg"><i></i>SPREAD</span>
       <span class="acc" aria-label="Hesap">MRS</span>
       ${api.live ? '' : '<span class="demo">DEMO</span>'}
-      <span class="ok"><span data-r="clock"></span> <i>●</i> <span class="okt">Bağlı</span></span>
-      <button class="ib" data-r="user" aria-label="Kullanıcı">👤</button>
+      <span class="ok"><span data-r="clock"></span><span class="conn"><i></i><span class="okt">Bağlı</span></span></span>
+      <button class="ib av" data-r="user" aria-label="Kullanıcı">${ICON.user}</button>
     </header>
     <main id="panes"></main>
     <nav class="bnav"></nav></div>`;
@@ -172,7 +180,7 @@ function nav() {
   const n = document.querySelector('.bnav');
   if (!n) return;
   const cur = app.layout.one;
-  n.innerHTML = NAV.map(([id, t]) => `<button data-go="${id}" class="${cur === id ? 'on' : ''}">${t}</button>`).join('');
+  n.innerHTML = NAV.map(([id, t]) => `<button data-go="${id}" class="${cur === id ? 'on' : ''}">${ICON[id]}<span>${t}</span></button>`).join('');
   n.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => openPanel(b.dataset.go, { from: 'menu' }, 0)));
 }
 
@@ -192,7 +200,7 @@ function userMenu() {
   const t = store.get('theme', 'ttdark');
   const el = h(`<div class="pmenu">
     <div class="who"><b>ERAY</b><span class="mut">ADMIN</span></div>
-    <div class="pg"><div class="pgt">TEMA</div>${THEMES.map(([k, n]) => `<button data-t="${k}" class="${k === t ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div class="pg"><div class="pgt">TEMA</div><div class="thm">${THEMES.map(([k, n]) => `<button data-t="${k}" class="th ${k === t ? 'on' : ''}"><span class="sw3" data-theme="${k}"><i></i><i></i><i></i></span>${n}</button>`).join('')}</div></div>
     <div class="pg"><button data-r="set">Ayarlar</button><button data-r="about">Hakkında</button><button data-r="out" class="redt">Çıkış</button></div></div>`);
   const sh = sheet('Kullanıcı', el);
   el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { setTheme(b.dataset.t); el.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === b)); }));

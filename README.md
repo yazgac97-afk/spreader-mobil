@@ -10,17 +10,18 @@ SPREAD masaüstü uygulamasının Android karşılığı. Galaxy Z Fold'un kapal
 
 ## Ekranlar
 
-Uygulamada üç ekran var:
+Uygulamada dört ekran var:
 
 | Ekran | Ne için |
 |---|---|
 | **Ladder** | Kademeleri görmek ve emir iletmek |
+| **Derinlik** | Matriks tarzı tahta: canlı 10 kademe, detay bilgileri, gerçekleşen işlemler |
 | **OMS** | BİST Emirleri ve Tickets ile emirleri takip etmek |
 | **Pozisyonlar** | FX vadeli pozisyonları (USDTRY, EURTRY): net, ortalama, son fiyat, açık ve gerçekleşmiş K/Z |
 
-- **Kapalı ekran** (600 dp'den dar): tek ekran açılır, altta Ladder, OMS ve Pozisyon sekmeleri bulunur.
+- **Kapalı ekran** (600 dp'den dar): tek ekran açılır, altta Ladder, Derinlik, OMS ve Pozisyon sekmeleri bulunur.
 - **Açık ekran** (600 dp ve üstü): solda Ladder; sağda üstte OMS, altta Pozisyonlar (Ayarlar > Açık ekranda sağı böl). ⇄ iki paneli yer değiştirir, ⛶ paneli büyütür.
-- **Hesap:** uygulama yalnızca **MRS** hesabı için çalışır; üst barda MRS, saat ve bağlantı durumu görünür. Kullanıcı menüsünde Ayarlar (titreşim, gerçekleşme bildirimi, ekran açık kalsın, sıkı satırlar, toplu iptal onayı, sağı böl), 6 tema ve Çıkış bulunur.
+- **Hesap:** uygulama yalnızca **MRS** hesabı için çalışır; üst barda MRS, saat ve bağlantı durumu görünür. Kullanıcı menüsünde Ayarlar (titreşim, gerçekleşme bildirimi, ekran açık kalsın, sıkı satırlar, toplu iptal onayı, sağı böl), 7 tema (TT Dark, Gece, Siyah, Grafit, Beyaz, TT Klasik, Yüksek kontrast) ve Çıkış bulunur.
 - Pozisyonlar ekranında bir satıra dokunulunca o kontratın Ladder'ı açılır.
 
 ### Ladder dokunma kuralları

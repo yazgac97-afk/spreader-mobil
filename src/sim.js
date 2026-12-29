@@ -42,26 +42,44 @@ class Book {
     }
     this.last = this.askIdx;
     this.vNum = 0; this.vDen = 0;
-    this.trade(this.askIdx, 10);
+    this.trades = [];   // gerçekleşen işlemler (yeniden eskiye)
+    this.vol = 0; this.cnt = 0;
+    // örnek gün istatistikleri (gerçekte sunucudan gelir)
+    this.prevClose = +(c.mid * (1 - rnd(-0.004, 0.006))).toFixed(c.dec);
+    this.open = this.high = this.low = this.px(this.askIdx);
+    this.trade(this.askIdx, 10, 'B');
   }
   px(idx) { return +(idx * this.c.tick).toFixed(6); }
-  trade(idx, v) { this.last = idx; this.vNum += this.px(idx) * v; this.vDen += v; }
+  trade(idx, v, side) {
+    const px = this.px(idx);
+    if (side == null) side = idx >= this.askIdx ? 'B' : 'S';
+    this.last = idx; this.vNum += px * v; this.vDen += v; this.vol += v; this.cnt += 1;
+    this.high = Math.max(this.high, px); this.low = Math.min(this.low, px);
+    this.trades.unshift({ time: now(), idx, px, q: v, side });
+    if (this.trades.length > 200) this.trades.length = 200;
+  }
   get vwap() { return this.vDen ? this.vNum / this.vDen : 0; }
   step() {
     const r = Math.random();
     if (r < 0.1) { // alış tarafı en iyi satışı yedi
-      this.trade(this.askIdx, this.asks.get(this.askIdx)?.q || 1);
+      this.trade(this.askIdx, this.asks.get(this.askIdx)?.q || 1, 'B');
       this.asks.delete(this.askIdx); this.askIdx++;
       if (!this.asks.has(this.askIdx)) this.asks.set(this.askIdx, rq());
       if (this.askIdx - this.bidIdx > 5 || Math.random() < 0.5) { this.bidIdx++; this.bids.set(this.bidIdx, rq()); }
     } else if (r < 0.2) { // satış tarafı en iyi alışı vurdu
-      this.trade(this.bidIdx, this.bids.get(this.bidIdx)?.q || 1);
+      this.trade(this.bidIdx, this.bids.get(this.bidIdx)?.q || 1, 'S');
       this.bids.delete(this.bidIdx); this.bidIdx--;
       if (!this.bids.has(this.bidIdx)) this.bids.set(this.bidIdx, rq());
       if (this.askIdx - this.bidIdx > 5 || Math.random() < 0.5) { this.askIdx--; this.asks.set(this.askIdx, rq()); }
     } else if (r < 0.26 && this.askIdx - this.bidIdx > 1) { // spread daralır
       if (Math.random() < 0.5) { this.bidIdx++; this.bids.set(this.bidIdx, rq()); }
       else { this.askIdx--; this.asks.set(this.askIdx, rq()); }
+    }
+    // seviye değiştirmeyen küçük işlemler
+    if (Math.random() < 0.35) {
+      const buy = Math.random() < 0.5, idx = buy ? this.askIdx : this.bidIdx, side = buy ? this.asks : this.bids;
+      const lv = side.get(idx);
+      if (lv && lv.q > 1) { const q = ri(1, Math.min(25, lv.q - 1)); lv.q -= q; this.trade(idx, q, buy ? 'B' : 'S'); }
     }
     // miktar oynamaları
     for (let k = 0; k < 5; k++) {
