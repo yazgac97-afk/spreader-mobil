@@ -1,0 +1,32 @@
+plugins { id 'com.android.application' }
+def ver = file('../SURUM').text.trim()
+def p = ver.tokenize('.')*.toInteger()
+android {
+    namespace 'com.eray.fxyield'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.eray.fxyield'
+        minSdk 26
+        targetSdk 36
+        versionCode p[0] * 10000 + p[1] * 100 + p[2]
+        versionName ver
+        buildConfigField 'String', 'MCP_URL', '"https://mcp.matriks.ai/mcp"'
+        manifestPlaceholders = [cleartext: 'false']
+    }
+    buildFeatures { buildConfig true }
+    buildTypes {
+        release { minifyEnabled false }           // imzasız çıkar; imza anahtarı repoda durmaz
+        debug {                                    // yalnız sanal telefonda, örnek veriyle deneme
+            applicationIdSuffix '.deneme'
+            buildConfigField 'String', 'MCP_URL', '"http://10.0.2.2:9912/mcp"'
+            manifestPlaceholders = [cleartext: 'true']
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false }
+    testOptions { unitTests.returnDefaultValues = true }
+}
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}
