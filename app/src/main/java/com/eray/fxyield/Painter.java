@@ -287,7 +287,7 @@ final class Painter {
         String lp = price(q.last, 3);
         text(lp, l + W * 0.4f, y, px, y + hd * u, f * 1.45f, bold, col, R);
         float a0 = l + pad + width(nm, bold, f * 1.05f) + f, a1 = px - width(lp, bold, f * 1.45f) - f;
-        if (a1 - a0 > f * 4) {
+        if (a1 - a0 > f * 2.5f) {
             List<Double> v = new ArrayList<>();
             for (int i = Math.max(0, q.trades.size() - 60); i < q.trades.size(); i++) v.add(q.trades.get(i).price);
             spark(Math.max(a0, a1 - f * 10), y + hd * u * 0.3f, a1, y + hd * u * 0.72f, v, col);
@@ -345,8 +345,8 @@ final class Painter {
                 float p0 = l + X[cp] * W, p1 = l + X[cp + 1] * W;
                 int fg = j == 0 ? t.bidT : t.askT;
                 if (i == 0) {
-                    box(p0 + 2 * dp, y + 1, p1 - 2 * dp, y + u - 2, f * 0.28f, j == 0 ? t.bid : t.ask);
-                    fg = 0xFFFFFFFF;
+                    box(p0 + 2 * dp, y + 1, p1 - 2 * dp, y + u - 2, f * 0.28f, live ? j == 0 ? t.bid : t.ask : j == 0 ? t.bidE : t.askE);
+                    if (live) fg = 0xFFFFFFFF;
                 } else if (x.qty == 0) fg = mix(t.panel, fg, 0.5f);
                 text(Core.num(x.price, 3), p0 + pad, y, p1 - pad, y + u, f, med, fg, j == 0 ? R : L);
                 if (x.qty == 0) continue;

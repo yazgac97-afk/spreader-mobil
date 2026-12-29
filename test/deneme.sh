@@ -28,6 +28,12 @@ size 1080x2520 420
 for i in 1 2 3; do go --ei tema $i; sleep 3; shot 08_tema$i; done
 go --ei tema 0 --es panel bos; sleep 5; shot 09_bos_kademe
 go --es panel alarm; sleep 3; shot 10_alarm; adb shell input keyevent BACK
+# alarmı elle kur: Ocak, faiz alış, 35'e çıkınca
+go --es panel alarm; sleep 2
+tap(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null; B=$(adb shell cat /sdcard/u.xml | grep -o "text=\"$1\"[^>]*bounds=\"[^\"]*\"" | tail -1 | grep -o '\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr '\n' ','); IFS=, read a b c d <<< "$B"; [ -n "$a" ] && adb shell input tap $(((a+c)/2)) $(((b+d)/2)) || echo "bulunamadi: $1"; sleep 1; }
+tap "Faiz alış"; V=$(adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -o 'text="[0-9.]*"' | tail -1 | cut -d'"' -f2); echo "onerilen $V"
+tap "$V"; sleep 2; adb shell input keycombination 113 29; adb shell input text 35; sleep 1; shot 23_alarm_klavye
+tap "Alarm kur"; sleep 2; shot 24_alarm_kuruldu; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
 go --es panel vkg; sleep 3; shot 11_vkg; adb shell input keyevent BACK
 go --es panel ayar; sleep 3; shot 12_ayar; adb shell input keyevent BACK; sleep 1
 # izin yokken: Android'in kendi küçük penceresi
@@ -39,7 +45,7 @@ adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell input keyevent HOME; sleep 7; shot 14_yuzen
 adb shell dumpsys window windows | grep -A12 "FX Yield}" | grep -m1 "Frames\|frame=" 
 adb shell input swipe 500 420 500 1500 600; sleep 1; shot 15_tasindi
-adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 4; shot 16_baska_uygulama_ustunde
+adb shell am start -a android.intent.action.VIEW -d https://example.com >/dev/null; sleep 4; shot 16_baska_uygulama_ustunde
 size 1968x2184 420; sleep 4; shot 17_acik_ekranda_yuzen
 size 1080x2520 420
 # alarm arkada çalsın

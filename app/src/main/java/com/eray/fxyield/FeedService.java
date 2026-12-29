@@ -291,7 +291,7 @@ public class FeedService extends Service {
         PendingIntent mute = PendingIntent.getService(this, 3, new Intent(this, FeedService.class).setAction(MUTE), PendingIntent.FLAG_IMMUTABLE);
         getSystemService(NotificationManager.class).notify((int) (System.currentTimeMillis() % 100_000) + 10, new Notification.Builder(this, "alarm")
                 .setSmallIcon(R.drawable.ic_note).setColor(0xFFFF3B1F).setContentTitle("FX Yield alarmı").setContentText(l.get(0)).setStyle(st)
-                .setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(true).setContentIntent(open).setDeleteIntent(mute)
+                .setGroup("alarm").setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(true).setContentIntent(open).setDeleteIntent(mute)
                 .addAction(new Notification.Action.Builder(null, "Sustur", mute).build()).build());
         win.flash(l.get(0));
         mute();
@@ -336,7 +336,7 @@ public class FeedService extends Service {
         if (all.equals(lastNote)) return null;
         PendingIntent open = PendingIntent.getActivity(this, 1, new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(this, "canli").setSmallIcon(R.drawable.ic_note).setColor(0xFF2FAFEC).setContentTitle(t).setContentText(b)
-                .setOnlyAlertOnce(true).setOngoing(true).setShowWhen(false).setContentIntent(open).setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setGroup("canli").setOnlyAlertOnce(true).setOngoing(true).setShowWhen(false).setContentIntent(open).setVisibility(Notification.VISIBILITY_PUBLIC)
                 .addAction(new Notification.Action.Builder(null, "Pencere", PendingIntent.getService(this, 4, new Intent(this, FeedService.class).setAction(FLOAT), PendingIntent.FLAG_IMMUTABLE)).build())
                 .addAction(new Notification.Action.Builder(null, "Kapat", PendingIntent.getService(this, 5, new Intent(this, FeedService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)).build())
                 .build();

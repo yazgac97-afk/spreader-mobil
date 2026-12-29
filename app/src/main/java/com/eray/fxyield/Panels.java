@@ -317,6 +317,7 @@ final class Panels {
         e.setOnEditorActionListener((q, w, z) -> { go.run(); return true; });
         e.setOnFocusChangeListener((q, f) -> typed = e.getText().toString());
         LinearLayout r = new LinearLayout(a);
+        r.setBaselineAligned(false);
         r.addView(e, new LinearLayout.LayoutParams(0, px(44), 1.2f));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, px(44), 1);
         p.leftMargin = px(8);
