@@ -1,6 +1,6 @@
 # SPREAD Mobil — Yazılımcı Rehberi
 
-**Sürüm:** 1.3.2 (DEMO) · **Hesap:** yalnızca MRS · **Platform:** Android (Galaxy Z Fold 8 kapalı ve açık ekran)
+**Sürüm:** 1.3.3 (DEMO) · **Hesap:** yalnızca MRS · **Platform:** Android (Galaxy Z Fold 8 kapalı ve açık ekran)
 **Repo:** github.com/yazgac97-afk/spreader-mobil · **Hazırlayan:** Eray Yazgaç
 
 Bu rehber uygulamayı devralacak yazılımcı içindir. Uygulamanın ne yaptığı, nasıl kurulduğu, ekranların davranış kuralları, veri arayüzü ve gerçek SPREAD sunucusuna bağlanma adımları burada anlatılıyor.
