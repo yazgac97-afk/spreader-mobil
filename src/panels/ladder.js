@@ -1,12 +1,16 @@
-// Ladder: masaüstündeki Ladder'ın birebir mobil karşılığı.
-// Alışım / Alış / Fiyat / Satış / Satışım kolonları, Onaysız, hızlı miktarlar, Boş kademeleri göster,
-// alt bar: Alışları iptal, Tümünü iptal, Satışları iptal, VWAP, Ortala.
-// Dokunma: Alışım hücresi = alış emri, Satışım hücresi = satış emri, Fiyat = hızlı emir menüsü,
-// kendi emrinizi basılı tutup sürükleyerek başka kademeye taşırsınız (onay sorulmaz).
+// Ladder (MD Trader tarzı): SPREAD masaüstü Ladder'ının mobil karşılığı.
+// Kolonlar: Alışım / Alış / Fiyat / Satış / Satışım (masaüstündeki gibi).
+// Dokunma: kademenin alış tarafı (Alışım/Alış) = alış, satış tarafı (Satış/Satışım) = satış (Onaysız kapalıysa onay sorulur; o kademe sarı yanar),
+// Fiyat = hızlı emir menüsü, çift dokunma = ortala, kendi emrini basılı tut + sürükle = taşı (onaysız).
+// Üstte: kontrat kutusu (yazdıkça süzülen liste), Onaysız, miktar ve 1/5/10/50, Boş kademeleri göster; ince bilgi satırı:
+// son fiyat + LTQ (yukarı yeşil / aşağı kırmızı), değişim, net pozisyon (long mavi / short kırmızı), K/Z.
+// Altta: emir sayılı Alışları / Tümünü / Satışları iptal, VWAP, Ortala.
 import { api } from '../api.js';
 import { fmt, fmtI, esc, store, h, sheet, confirmDlg, toast, buzz, settings } from '../ui.js';
+import { pickContract } from './common.js';
 
 const RANGE = 30;
+const big = (v) => (v >= 1e6 ? fmt(v / 1e6, 1) + 'M' : v >= 1e4 ? fmt(v / 1e3, 1) + 'K' : fmtI(v));
 
 export default {
   id: 'ladder', title: 'Ladder', group: 'PİYASA',
@@ -16,65 +20,55 @@ export default {
       qty: store.get('ladder.qty', 1),
       ony: store.get('ladder.ony', false),
       empty: store.get('ladder.empty', true),
-      center: null, sel: null, drag: null, pop: null,
+      center: null, sel: null, drag: null, pop: null, pend: null, lastTap: 0,
     };
     const c = () => api.contract(st.sym);
     const b = () => api.book(st.sym);
 
     root.innerHTML = `<div class="lad-p">
-      <div class="lhead">
-        <div class="chips" data-r="sym" role="tablist" aria-label="Kontrat">${api.contracts.map((x) => `<button class="chip" data-sym="${x.sym}" role="tab">${esc(x.name)}</button>`).join('')}</div>
-        <div class="qcard" data-r="info" title="Pozisyonlara git">
-          <div class="qc-top">
-            <div class="qc-l"><span class="qc-n" data-r="nm"></span><span class="qc-last" data-r="last"></span></div>
-            <div class="qc-r">
-              <div class="qc-ba"><span class="qc-bid"><i>Alış</i><b data-r="bid"></b><small data-r="bq"></small></span><span class="qc-ask"><i>Satış</i><b data-r="ask"></b><small data-r="aq"></small></span></div>
-              <div class="qc-meta"><span>Spread <b data-r="spr"></b></span><span>VWAP <b data-r="vwap"></b></span></div>
-            </div>
-          </div>
-          <div class="qc-pos" data-r="pos"></div>
-        </div>
-        <div class="ltools">
-          <div class="qstep"><button data-dq="-1" aria-label="Azalt">−</button><input class="qi" data-r="qty" type="number" inputmode="numeric" min="1" aria-label="Miktar"><button data-dq="1" aria-label="Artır">+</button></div>
-          <div class="seg qseg">${[1, 5, 10, 50].map((q) => `<button data-q="${q}">${q}</button>`).join('')}</div>
-        </div>
-        <div class="ltools2">
-          <label class="tgl"><input type="checkbox" class="sw" data-r="ony"><span>Onaysız</span></label>
-          <label class="tgl"><input type="checkbox" class="sw" data-r="empty"><span>Boş kademeleri göster</span></label>
-        </div>
+      <div class="ltb">
+        <button class="cbx" data-r="pick" aria-label="Kontrat seç"><span data-r="sy"></span><i>▾</i></button>
+        <label class="ony"><input type="checkbox" data-r="ony"> Onaysız</label>
       </div>
-      <div class="lad-box">
-        <div class="lad-wrap">
-          <table class="ol"><colgroup><col style="width:18%"><col style="width:22%"><col style="width:20%"><col style="width:22%"><col style="width:18%"></colgroup>
-            <thead><tr><th>Alışım</th><th>Alış</th><th>Fiyat</th><th>Satış</th><th>Satışım</th></tr></thead><tbody></tbody></table>
-        </div>
-        <button class="fab" data-r="center" aria-label="Ortala">⊙ Ortala</button>
+      <div class="ltb">
+        <input class="qi" data-r="qty" type="number" inputmode="numeric" min="1" aria-label="Miktar">
+        ${[1, 5, 10, 50].map((q) => `<button class="qb" data-q="${q}">${q}</button>`).join('')}
+        <button class="bks" data-r="empty">Boş kademeleri göster</button>
+      </div>
+      <div class="hdr">
+        <span>Son <b data-r="last"></b><i class="ltq" data-r="ltq"></i></span>
+        <span>Değ. <b data-r="chg"></b></span>
+        <span class="npos" data-r="npos">Net Poz <b></b></span>
+        <span data-r="kz"></span>
+        <span>VWAP <b data-r="vwap"></b></span>
+      </div>
+      <div class="lad-wrap">
+        <table class="ol"><colgroup><col style="width:19%"><col style="width:21%"><col style="width:20%"><col style="width:21%"><col style="width:19%"></colgroup>
+          <thead><tr><th>Alışım</th><th>Alış</th><th>Fiyat</th><th>Satış</th><th>Satışım</th></tr></thead><tbody></tbody></table>
       </div>
       <div class="lbb">
-        <button class="d" data-x="B">Alışları iptal</button><button class="w" data-x="A">Tümünü iptal</button><button class="r" data-x="S">Satışları iptal</button>
+        <button class="d" data-x="B">Alışları iptal<i data-n="B"></i></button><button class="w" data-x="A">Tümünü iptal<i data-n="A"></i></button><button class="r" data-x="S">Satışları iptal<i data-n="S"></i></button>
+        <button class="w ort" data-r="center">Ortala</button>
       </div></div>`;
     const $ = (s) => root.querySelector(s);
     const wrap = $('.lad-wrap'), tbody = $('tbody');
-    const qIn = $('[data-r=qty]'), onyIn = $('[data-r=ony]'), emptyIn = $('[data-r=empty]');
+    const qIn = $('[data-r=qty]'), onyIn = $('[data-r=ony]'), emptyB = $('[data-r=empty]');
 
     const syncTop = () => {
-      root.querySelectorAll('[data-sym]').forEach((x) => x.classList.toggle('on', x.dataset.sym === st.sym));
-      qIn.value = st.qty; onyIn.checked = st.ony; emptyIn.checked = st.empty;
+      $('[data-r=sy]').textContent = c().sym;
+      qIn.value = st.qty; onyIn.checked = st.ony; emptyB.classList.toggle('on', st.empty);
       root.querySelectorAll('[data-q]').forEach((x) => x.classList.toggle('on', +x.dataset.q === st.qty));
       ctx.setTitle(`Ladder · ${st.sym}`);
       root.querySelector('.lad-p').classList.toggle('dense', settings.get('dense'));
     };
-    root.querySelectorAll('[data-sym]').forEach((x) => (x.onclick = () => {
-      if (x.dataset.sym === st.sym) return;
-      st.sym = x.dataset.sym; store.set('ladder.sym', st.sym); st.center = null; st.sel = null; st.prev = null; closePop(); syncTop(); render(true); buzz();
-    }));
-    $('[data-r=info]').onclick = () => ctx.open('positions');
+    const setSym = (s) => { if (s === st.sym) return; st.sym = s; store.set('ladder.sym', s); st.center = null; st.sel = null; closePop(); syncTop(); render(true); buzz(); };
+    $('[data-r=pick]').onclick = () => pickContract(st.sym, setSym);
+    $('[data-r=npos]').onclick = () => ctx.open('positions');
     const setQty = (v) => { st.qty = Math.max(1, Math.round(+v || 1)); store.set('ladder.qty', st.qty); qIn.value = st.qty; root.querySelectorAll('[data-q]').forEach((x) => x.classList.toggle('on', +x.dataset.q === st.qty)); };
     qIn.oninput = () => setQty(qIn.value);
-    root.querySelectorAll('[data-dq]').forEach((x) => (x.onclick = () => { setQty(st.qty + +x.dataset.dq); buzz(); }));
     root.querySelectorAll('[data-q]').forEach((x) => (x.onclick = () => { setQty(+x.dataset.q); buzz(); }));
     onyIn.onchange = () => { st.ony = onyIn.checked; store.set('ladder.ony', st.ony); if (st.ony) toast('Onaysız açık: emirler onay sorulmadan gider'); };
-    emptyIn.onchange = () => { st.empty = emptyIn.checked; store.set('ladder.empty', st.empty); render(true); };
+    emptyB.onclick = () => { st.empty = !st.empty; store.set('ladder.empty', st.empty); emptyB.classList.toggle('on', st.empty); render(true); };
     $('[data-r=center]').onclick = () => { st.center = null; render(true); buzz(); };
 
     const mine = () => api.orders().filter((o) => o.acct === ctx.acct() && o.sym === st.sym && api.isActive(o) && o.idx != null);
@@ -96,7 +90,7 @@ export default {
     const chip = (list, side, i) => {
       if (!list.length) return '';
       const q = list.reduce((s, o) => s + o.qty - o.filled, 0);
-      return `<span class="own ${side === 'B' ? 'ob' : 'os'}" data-own="${side}" data-i="${i}">${side === 'B' ? '+' : '−'}${fmtI(q)}<span class="ar">⋮⋮</span></span>`;
+      return `<span class="own ${side === 'B' ? 'ob' : 'os'}" data-own="${side}" data-i="${i}">${side === 'B' ? '+' : '−'}${fmtI(q)}<span class="ar">⇕</span></span>`;
     };
     function pos() {
       const p = api.symPos(ctx.acct())[st.sym];
@@ -104,38 +98,36 @@ export default {
       const avg = p.cost / Math.abs(p.qty);
       return { qty: p.qty, avg, open: (b().px(b().last) - avg) * p.qty * c().mult };
     }
-    function info(bk, d) {
+    function header(bk, d) {
       const p = pos();
-      const my = mine();
-      const nb = my.filter((o) => o.side === 'B').length, ns = my.filter((o) => o.side === 'S').length;
-      const last = bk.last;
-      const dir = st.prev == null || st.prev === last ? (st.dir || '') : last > st.prev ? 'up' : 'dn';
-      st.dir = dir; st.prev = last;
-      $('[data-r=nm]').textContent = c().name;
-      const L = $('[data-r=last]'); L.textContent = fmt(bk.px(last), d); L.className = 'qc-last ' + dir;
-      $('[data-r=bid]').textContent = fmt(bk.px(bk.bidIdx), d); $('[data-r=bq]').textContent = fmtI(bk.bids.get(bk.bidIdx)?.q || 0);
-      $('[data-r=ask]').textContent = fmt(bk.px(bk.askIdx), d); $('[data-r=aq]').textContent = fmtI(bk.asks.get(bk.askIdx)?.q || 0);
-      $('[data-r=spr]').textContent = `${bk.askIdx - bk.bidIdx} tick`;
+      const np = $('[data-r=npos]');
+      np.className = 'npos ' + (p.qty > 0 ? 'long' : p.qty < 0 ? 'short' : '');
       $('[data-r=vwap]').textContent = fmt(bk.vwap, d);
-      const kz = Math.abs(p.open) < 0.005 ? '<span class="z">0.00</span>' : `<span class="${p.open > 0 ? 'pos' : 'neg'}">${p.open > 0 ? '+' : ''}${fmt(p.open, 2)}</span>`;
-      $('[data-r=pos]').innerHTML = `<span class="pchip ${p.qty > 0 ? 'l' : p.qty < 0 ? 's' : ''}">Poz <b>${p.qty > 0 ? '+' : ''}${fmtI(p.qty)}</b>${p.qty ? ` @ ${fmt(p.avg, d)}` : ''}</span>
-        <span>K/Z ${kz}</span><span>Bekleyen <b class="yb">${nb}</b> / <b class="ys">${ns}</b></span><span class="go">›</span>`;
+      np.querySelector('b').textContent = (p.qty > 0 ? '+' : '') + fmtI(p.qty);
+      const last = bk.px(bk.last), ch = last - bk.prevClose, pct = bk.prevClose ? (ch / bk.prevClose) * 100 : 0;
+      $('[data-r=last]').textContent = fmt(last, d);
+      const L = $('[data-r=ltq]'); L.textContent = fmtI(bk.ltq || 0); L.className = 'ltq ' + (bk.ltqDir > 0 ? 'up' : bk.ltqDir < 0 ? 'dn' : 'eq');
+      const C = $('[data-r=chg]'); C.textContent = `${ch > 0 ? '+' : ''}${fmt(pct, 2)}%`; C.className = ch > 0 ? 'pos' : ch < 0 ? 'neg' : '';
+      $('[data-r=kz]').innerHTML = p.qty ? `K/Z <b class="${p.open > 0.004 ? 'pos' : p.open < -0.004 ? 'neg' : 'z'}">${p.open > 0.004 ? '+' : ''}${fmt(p.open, 2)}</b>` : '';
+      const my = mine();
+      const n = { B: my.filter((o) => o.side === 'B').length, S: my.filter((o) => o.side === 'S').length };
+      n.A = n.B + n.S;
+      root.querySelectorAll('[data-n]').forEach((x) => { const v = n[x.dataset.n]; x.textContent = v ? ` (${v})` : ''; });
       return p;
     }
     function render(scroll) {
       if (st.drag) return;
       const { out, bk } = rows();
       const d = c().dec;
-      const p = info(bk, d);
+      const p = header(bk, d);
       const avgIdx = p.qty ? Math.round(p.avg / c().tick) : null;
-      const mx = Math.max(1, ...out.map((r) => Math.max(r.bq?.q || 0, r.aq?.q || 0)));
-      const w = (q) => Math.max(6, Math.round(Math.sqrt(q / mx) * 100));
       tbody.innerHTML = out.map((r) => {
+        const pend = st.pend && st.pend.i === r.i ? st.pend.side : '';
         const cls = [r.i === bk.askIdx ? 'sep bestask' : '', r.i === bk.bidIdx ? 'bbr' : '', r.i < bk.askIdx && r.i > bk.bidIdx ? 'insp' : '',
-          r.i === st.sel ? 'sel' : '', r.i === bk.last ? 'lt' : '', r.i === avgIdx ? (p.qty > 0 ? 'avg avgl' : 'avg avgs') : ''].join(' ');
-        const bc = r.bq ? `<td class="${r.i === bk.bidIdx ? 'bb' : 'b'}" style="--w:${w(r.bq.q)}%"><small>${r.bq.n}</small>${fmtI(r.bq.q)}</td>` : '<td class="e"></td>';
-        const ac = r.aq ? `<td class="${r.i === bk.askIdx ? 'ab' : 'a'}" style="--w:${w(r.aq.q)}%">${fmtI(r.aq.q)}<small>${r.aq.n}</small></td>` : '<td class="e"></td>';
-        return `<tr data-i="${r.i}" class="${cls}"><td class="m" data-c="B">${chip(r.mb, 'B', r.i)}</td>${bc}<td class="p"><span>${fmt(bk.px(r.i), d)}</span></td>${ac}<td class="m" data-c="S">${chip(r.ms, 'S', r.i)}</td></tr>`;
+          r.i === st.sel ? 'sel' : '', r.i === bk.last ? 'lt' : '', r.i === avgIdx ? 'avg' : ''].join(' ');
+        const bc = r.bq ? `<td class="${r.i === bk.bidIdx ? 'bb' : 'b'}${pend === 'B' ? ' pend' : ''}"><small>${r.bq.n}</small>${fmtI(r.bq.q)}</td>` : `<td class="e${pend === 'B' ? ' pend' : ''}"></td>`;
+        const ac = r.aq ? `<td class="${r.i === bk.askIdx ? 'ab' : 'a'}${pend === 'S' ? ' pend' : ''}">${fmtI(r.aq.q)}<small>${r.aq.n}</small></td>` : `<td class="e${pend === 'S' ? ' pend' : ''}"></td>`;
+        return `<tr data-i="${r.i}" class="${cls}"><td class="m${pend === 'B' ? ' pend' : ''}" data-c="B">${chip(r.mb, 'B', r.i)}</td>${bc}<td class="p">${fmt(bk.px(r.i), d)}</td>${ac}<td class="m${pend === 'S' ? ' pend' : ''}" data-c="S">${chip(r.ms, 'S', r.i)}</td></tr>`;
       }).join('');
       if (scroll) {
         const mid = Math.round((bk.bidIdx + bk.askIdx) / 2);
@@ -150,8 +142,10 @@ export default {
       const bk = b();
       const px = fmt(bk.px(i), c().dec);
       if (!st.ony && !viaPop) {
-        const ok = await confirmDlg(`<span class="${side === 'B' ? 'yb' : 'ys'}">${side === 'B' ? 'ALIŞ' : 'SATIŞ'}</span> ${fmtI(qty)} × ${esc(st.sym)} @ <b>${px}</b><div class="mut">Hesap ${ctx.acct()} · ${api.live ? '' : 'DEMO, gerçek emir gitmez'}</div>`, { ok: 'Gönder', cls: side === 'B' ? 'blue' : 'red' });
-        if (!ok) return;
+        st.pend = { i, side }; render();
+        const ok = await confirmDlg(`<span class="${side === 'B' ? 'yb' : 'ys'}">${side === 'B' ? 'ALIŞ' : 'SATIŞ'}</span> ${fmtI(qty)} × ${esc(st.sym)} @ <b>${px}</b><div class="mut">Hesap ${ctx.acct()}${api.live ? '' : ' · DEMO, gerçek emir gitmez'}</div>`, { ok: 'Gönder', cls: side === 'B' ? 'blue' : 'red' });
+        st.pend = null;
+        if (!ok) { render(); return; }
       }
       const o = api.sendOrder({ acct: ctx.acct(), sym: st.sym, side, qty, idx: i });
       buzz(o.status === 'Gerçekleşti' ? 'heavy' : 'light');
@@ -246,14 +240,18 @@ export default {
     tbody.addEventListener('click', (e) => {
       if (e.target.closest('.own') || Date.now() - (st.noClick || 0) < 450) return;
       const tr = e.target.closest('tr[data-i]');
-      if (!tr) return;
-      const i = +tr.dataset.i;
       const td = e.target.closest('td');
-      st.sel = i;
-      if (td.classList.contains('p')) { render(); openPop(i); return; }
-      if (td.dataset.c === 'B') send('B', i);
-      else if (td.dataset.c === 'S') send('S', i);
-      else render();
+      if (!tr || !td) return;
+      const i = +tr.dataset.i;
+      // Kademenin alış tarafı (Alışım + Alış) = o fiyattan alış, satış tarafı (Satış + Satışım) = o fiyattan satış
+      const col = td.cellIndex;
+      if (col <= 1) { st.sel = i; send('B', i); return; }
+      if (col >= 3) { st.sel = i; send('S', i); return; }
+      // Fiyat: hızlı emir menüsü; iki kez hızlı dokunma = ortala
+      const nowT = Date.now(), dbl = nowT - st.lastTap < 320;
+      st.lastTap = nowT;
+      if (dbl) { closePop(); st.center = null; render(true); buzz(); return; }
+      st.sel = i; render(); openPop(i);
     });
 
     // ---- alt bar ----

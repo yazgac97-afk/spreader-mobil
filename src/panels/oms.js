@@ -3,7 +3,8 @@
 // B/S renkli kutu, aktif satırlar parlak, bitenler soluk, fiyat 3 ondalık.
 // Dar ekranda liste görünümü (sola kaydır = Düzelt / İptal), istenirse Tablo görünümü.
 import { api } from '../api.js';
-import { fmt, fmtI, esc, store, h, sheet, confirmDlg, toast, thead, sortRows, bindSort, columnPicker, z, buzz, settings } from '../ui.js';
+import { fmt, fmtI, esc, store, h, sheet, confirmDlg, toast, thead, sortRows, bindSort, columnPicker, z, buzz, settings, pickList } from '../ui.js';
+import { contractItems } from './common.js';
 
 const PILL = { 'Yeni': 'p-y', 'Kısmi': 'p-k', 'Gerçekleşti': 'p-o', 'İptal': 'p-i', 'Bekliyor': 'p-y' };
 const pill = (s) => `<span class="pill ${PILL[s] || 'p-i'}">${esc(s)}</span>`;
@@ -62,7 +63,7 @@ export default {
         <button class="sbtn" data-r="view"></button>
         <button class="sbtn red" data-r="all">Tümünü iptal</button>
       </div>
-      <div class="ofil"><div class="chips" data-r="fil"></div></div>
+      <div class="ofil"><button class="prod sm" data-r="fil"><b></b><span class="car">▾</span></button></div>
       <div class="osum" data-r="sum"></div>
       <div class="obody"></div></div>`;
     const $ = (s) => root.querySelector(s);
@@ -99,10 +100,15 @@ export default {
     // kontrat (BİST) ya da spread (Tickets) filtresi
     function filters() {
       const isB = st.tab === 'bist';
-      const opts = isB ? api.contracts.map((c) => [c.sym, c.name]) : api.pairs.map((p) => [String(p.id), p.name]);
-      $('[data-r=fil]').innerHTML = [['', 'Tümü'], ...opts].map(([k, t]) => `<button class="chip ${st.f === k ? 'on' : ''}" data-f="${k}">${esc(t)}</button>`).join('');
+      const name = !st.f ? 'Tümü' : isB ? api.contract(st.f)?.name : api.pairs.find((p) => String(p.id) === st.f)?.name;
+      $('[data-r=fil] b').textContent = `${isB ? 'Kontrat' : 'Spread'}: ${name || 'Tümü'}`;
     }
-    root.querySelector('.ofil').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { st.f = b.dataset.f; render(); } });
+    root.querySelector('[data-r=fil]').addEventListener('click', () => {
+      const isB = st.tab === 'bist';
+      const items = [{ key: '', name: 'Tümü', sub: isB ? 'Bütün kontratlar' : 'Bütün spread\'ler' },
+        ...(isB ? contractItems() : api.pairs.map((p) => ({ key: String(p.id), name: p.name, sub: `${p.near} / ${p.far}` })))];
+      pickList(isB ? 'Kontrat filtresi' : 'Spread filtresi', items, st.f, (k) => { st.f = k; render(); }, isB ? 'Kontrat ara…' : 'Spread ara…');
+    });
     // durum özeti: dokununca o duruma süzer
     function summary(all) {
       const cnt = (s) => all.filter((r) => r.status === s).length;

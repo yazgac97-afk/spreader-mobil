@@ -140,3 +140,23 @@ export async function keepAwake(on) {
     else if (!on && wake) { await wake.release(); wake = null; }
   } catch { /* desteklenmiyor */ }
 }
+
+// --- ürün seçici: yazdıkça süzülen liste (TT'deki başlık çubuğu araması gibi) ---
+// items: [{ key, name, sub, right, rightCls }]; onPick(key)
+export function pickList(title, items, current, onPick, placeholder = 'Kontrat ara…') {
+  const el = h(`<div class="pick"><div class="pk-s"><span class="pk-i">⌕</span><input type="search" placeholder="${esc(placeholder)}" autocomplete="off" spellcheck="false"></div><div class="pk-l"></div></div>`);
+  const inp = el.querySelector('input'), list = el.querySelector('.pk-l');
+  const norm = (x) => String(x).toLocaleUpperCase('tr').replace(/[\s_/]/g, '');
+  const draw = () => {
+    const q = norm(inp.value);
+    const f = items.filter((it) => !q || norm(it.name).includes(q) || norm(it.key).includes(q) || norm(it.sub || '').includes(q));
+    list.innerHTML = f.length ? f.map((it) => `<button class="pk-r ${it.key === current ? 'on' : ''}" data-k="${esc(it.key)}"><span class="pk-n"><b>${esc(it.name)}</b><small>${esc(it.sub || '')}</small></span>${it.right != null ? `<span class="pk-v ${it.rightCls || ''}">${it.right}</span>` : ''}</button>`).join('')
+      : '<div class="mut pad">Sonuç yok</div>';
+  };
+  inp.addEventListener('input', draw);
+  const sh = sheet(title, el, { full: true });
+  list.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { sh.close(); onPick(b.dataset.k); } });
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = list.querySelector('[data-k]'); if (b) { sh.close(); onPick(b.dataset.k); } } });
+  draw();
+  setTimeout(() => inp.focus(), 60);
+}

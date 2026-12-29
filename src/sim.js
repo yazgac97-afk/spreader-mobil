@@ -5,14 +5,20 @@
 export const ACCOUNTS = ['MRS']; // uygulama yalnızca MRS hesabı için
 
 // Vade tarihleri örnek: VİOP vadeleri ayın son iş günü (yazılımcı gerçek takvimden alır)
-const EXP = { '12': '2026-12-31', '01': '2027-01-29', '02': '2027-02-26' };
+const EXP = { '12': '2026-12-31', '01': '2027-01-29', '02': '2027-02-26', '03': '2027-03-31', '04': '2027-04-30', '06': '2027-06-30' };
 
 const C = (sym, name, tick, dec, mid, mult = 1) => ({ sym, name, tick, dec, mid, mult });
 export const CONTRACTS = [
   C('F_USDTRY1226', 'USDTRY 12', 0.001, 4, 51.7275, 1000),
   C('F_USDTRY0127', 'USDTRY 01', 0.001, 4, 52.6150, 1000),
   C('F_USDTRY0227', 'USDTRY 02', 0.001, 4, 53.4820, 1000),
+  C('F_USDTRY0327', 'USDTRY 03', 0.001, 4, 54.3360, 1000),
+  C('F_USDTRY0427', 'USDTRY 04', 0.001, 4, 55.1810, 1000),
+  C('F_USDTRY0627', 'USDTRY 06', 0.001, 4, 56.9230, 1000),
   C('F_EURTRY1226', 'EURTRY 12', 0.001, 4, 60.6540, 1000),
+  C('F_EURTRY0127', 'EURTRY 01', 0.001, 4, 61.7120, 1000),
+  C('F_EURTRY0227', 'EURTRY 02', 0.001, 4, 62.7790, 1000),
+  C('F_EURTRY0327', 'EURTRY 03', 0.001, 4, 63.8640, 1000),
 ];
 export const contract = (sym) => CONTRACTS.find((c) => c.sym === sym);
 
@@ -43,6 +49,8 @@ class Book {
     this.last = this.askIdx;
     this.vNum = 0; this.vDen = 0;
     this.trades = [];   // gerçekleşen işlemler (yeniden eskiye)
+    this.vap = new Map(); // fiyattaki toplam hacim (volume at price)
+    this.ltqDir = 0;      // son işlem fiyatı önceki işleme göre: 1 yukarı, -1 aşağı, 0 aynı
     this.vol = 0; this.cnt = 0;
     // örnek gün istatistikleri (gerçekte sunucudan gelir)
     this.prevClose = +(c.mid * (1 - rnd(-0.004, 0.006))).toFixed(c.dec);
@@ -53,7 +61,9 @@ class Book {
   trade(idx, v, side) {
     const px = this.px(idx);
     if (side == null) side = idx >= this.askIdx ? 'B' : 'S';
-    this.last = idx; this.vNum += px * v; this.vDen += v; this.vol += v; this.cnt += 1;
+    this.ltqDir = this.trades.length ? Math.sign(idx - this.last) : 0;
+    this.last = idx; this.ltq = v; this.vNum += px * v; this.vDen += v; this.vol += v; this.cnt += 1;
+    this.vap.set(idx, (this.vap.get(idx) || 0) + v);
     this.high = Math.max(this.high, px); this.low = Math.min(this.low, px);
     this.trades.unshift({ time: now(), idx, px, q: v, side });
     if (this.trades.length > 200) this.trades.length = 200;

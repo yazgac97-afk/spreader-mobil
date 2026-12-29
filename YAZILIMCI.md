@@ -1,6 +1,6 @@
 # SPREAD Mobil — yazılımcı için teslim notu
 
-Sürüm: **1.2.0** (DEMO). Hesap: yalnızca **MRS**.
+Sürüm: **1.3.0** (DEMO). Hesap: yalnızca **MRS**.
 
 ## 1. Ne var, ne yok
 
@@ -107,7 +107,14 @@ Gerçek sürümde kullanıcı adı ve şifre burada alınmalı. Oturum anahtarı
 
 ## 5. Ekran davranışı (değiştirilmemesi istenenler)
 
-**1.2.0 — yeni görünüm:**
+**1.3.0 — SPREAD masaüstü / TT görünümü (geçerli):**
+- Düz ve köşeli tasarım: yuvarlak köşe, hap, gölge yok. Ladder masaüstüyle aynı: mavi alış, kırmızı satış blokları, gri fiyat kolonu; kontrat kutusu, Onaysız (onay kutusu), miktar ve 1/5/10/50, mavi "Boş kademeleri göster" düğmesi; altta emir sayılı Alışları / Tümünü / Satışları iptal ve Ortala.
+- **Ladder'da emir:** kademenin alış tarafına (Alışım veya Alış hücresi) dokunmak o fiyattan alış, satış tarafına (Satış veya Satışım) dokunmak satış emri gönderir. Onaysız kapalıysa o kademe sarı yanar ve onay sorulur. Fiyata dokunmak AL/SAT menüsünü açar; fiyata iki kez hızlı dokunmak ortalar.
+- **Bilgi satırı** (TT MD Trader'dan): Son fiyat + LTQ (son işlem miktarı; fiyat yükseldiyse yeşil, düştüyse kırmızı, aynıysa beyaz), Değ. (önceki kapanışa göre %), Net Poz (long mavi, short kırmızı; dokununca Pozisyonlar), K/Z, VWAP.
+- **Kontrat seçimi:** kontrat kutusuna dokununca arama kutulu liste açılır, yazdıkça süzülür (Ladder, Derinlik, OMS filtresi). Liste: USDTRY 12/01/02/03/04/06, EURTRY 12/01/02/03 (demo).
+- **Derinlik'ten emir:** "Emir gir" düğmesi ya da bir kademeye dokunmak emir biletini açar (Alış/Satış, Limit/Piyasa, fiyat, miktar). Detay Bilgileri varsayılan kapalı.
+
+**1.2.0 — önceki görünüm (yerini 1.3.0 aldı):**
 - Yazı tipi Roboto, rakamlar sabit genişlikte. Kart yapısı, yuvarlatılmış köşeler, simgeli alt menü (Ladder, Derinlik, OMS, Pozisyon).
 - **Temalar:** TT Dark (varsayılan), Gece, Siyah (OLED), Grafit, Beyaz, TT Klasik, Yüksek kontrast. Hepsi `src/style.css` başındaki renk değişkenleriyle tanımlı.
 - **Ladder:** üstte fiyat kartı (son fiyat yukarı/aşağı renkli; en iyi alış/satış ve miktarları; spread, VWAP; pozisyon, K/Z, bekleyen). Alış/Satış hücrelerinde miktara göre derinlik çubuğu. En iyi alış fiyatı mavi, en iyi satış kırmızı; aradaki boş kademeler soluk. Son işlem fiyatı çerçeveli, pozisyon ortalaması sarı ◆. Kendi emirleriniz renkli hap; basılı tutup sürüklenir. Miktar −/+ ve 1/5/10/50; Onaysız ve Boş kademeleri göster anahtar. "Ortala" düğmesi Ladder'ın üstünde yüzer.
