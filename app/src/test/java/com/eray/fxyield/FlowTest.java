@@ -45,7 +45,7 @@ public class FlowTest {
         assertEquals(1, f.ice.size());
         Flow.Ice i = f.ice.get(0);
         assertEquals("52.943 true 1000.0 5 5570.0 3 false", i.price + " " + i.buy + " " + i.clip + " " + i.refills() + " " + i.total + " " + i.conf + " " + i.live);
-        assertEquals("Tahtada 1,000 lotluk görünüyordu, aslında en az 5,570 lotluktu.", i.say()[2]);
+        assertEquals("1,000 lot görünüyordu, aslında en az 5,570 lottu.", i.say()[2]);
         assertEquals(1, g.ice.size());
         i = g.ice.get(0);
         assertEquals("51.708 false 2975.0 1", i.price + " " + i.buy + " " + i.total + " " + i.conf);

@@ -321,15 +321,17 @@ public class FeedService extends Service {
     }
 
     private void ring(List<String> l) {
-        Notification.InboxStyle st = new Notification.InboxStyle();
-        for (String s : l) st.addLine(s);
+        // başlıkta ne olduğu, altında günün toplamı; açınca hepsi tam görünür
+        String one = l.get(0);
+        int cut = one.indexOf(". ");
+        String head = l.size() > 1 ? "FX Yield: " + l.size() + " alarm" : cut > 0 ? one.substring(0, cut) : "FX Yield alarmı", body = l.size() > 1 ? String.join("\n", l) : cut > 0 ? one.substring(cut + 2) : one;
         PendingIntent open = PendingIntent.getActivity(this, 2, new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("sustur", true), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         PendingIntent mute = PendingIntent.getService(this, 3, new Intent(this, FeedService.class).setAction(MUTE), PendingIntent.FLAG_IMMUTABLE);
         getSystemService(NotificationManager.class).notify((int) (System.currentTimeMillis() % 100_000) + 10, new Notification.Builder(this, "alarm")
-                .setSmallIcon(R.drawable.ic_note).setColor(0xFFFF3B1F).setContentTitle("FX Yield alarmı").setContentText(l.get(0)).setStyle(st)
+                .setSmallIcon(R.drawable.ic_note).setColor(0xFFFF3B1F).setContentTitle(head).setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body))
                 .setGroup("alarm").setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setAutoCancel(true).setContentIntent(open).setDeleteIntent(mute)
                 .addAction(new Notification.Action.Builder(null, "Sustur", mute).build()).build());
-        win.flash(l.get(0));
+        win.flash(cut > 0 ? one.substring(0, cut) : one);
         mute();
         try {
             ring = RingtoneManager.getRingtone(this, Settings.System.DEFAULT_ALARM_ALERT_URI);

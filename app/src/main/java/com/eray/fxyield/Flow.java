@@ -484,8 +484,8 @@ final class Flow {
                     "Burada bekleyen büyük bir " + who() + (conf == 1 ? " olabilir." : live ? " var." : " vardı."),
                     c + " lot gösterdi, " + refills() + " kez yeniden koydu.",
                     conf == 1 ? "Tek " + who() + " da olabilir, üst üste gelen ayrı emirler de."
-                            : live ? "Tahtada " + c + " lot görünüyor, aslında en az " + t + " lotluk."
-                            : "Tahtada " + c + " lotluk görünüyordu, aslında en az " + t + " lotluktu."};
+                            : live ? c + " lot görünüyor, aslında en az " + t + " lot."
+                            : c + " lot görünüyordu, aslında en az " + t + " lottu."};
         }
 
         String lasted() {

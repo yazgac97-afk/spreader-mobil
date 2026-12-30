@@ -525,7 +525,7 @@ final class Painter {
         text(s[1], l + in, y + 67 * u, r - in, y + 85 * u, 13.5f * u, med, t.text, L);
         float xl = l + 126 * u, xr = r - in - 58 * u, bh = 21 * u;
         List<double[]> ps = i.parts;
-        int skip = ps.size() > 7 ? ps.size() - 6 : 0;
+        int most = Math.max(3, Math.min(7, (int) ((xr - xl) / (25 * u)))), skip = ps.size() > most ? ps.size() - most + 1 : 0; // her kutunun rakamı okunsun
         if (skip > 0) ps = ps.subList(skip, ps.size());
         double mx = i.clip, sum = 0;
         for (double[] p : ps) { mx = Math.max(mx, p[1]); sum += p[1]; }
@@ -550,9 +550,13 @@ final class Painter {
 
     private void levels(Flow f, float l, float y, float r, float bot) {
         double q = iceP;
-        if (Double.isNaN(q)) q = f.ice.isEmpty() ? Market.q(iceSym).last : f.ice.get(0).price; // yazılmadıysa iceberg'in, yoksa son işlemin fiyatı
+        if (Double.isNaN(q)) { // yazılmadıysa iceberg'in, yoksa son işlemin; o da kayda girmediyse en çok lot geçen fiyat
+            q = f.ice.isEmpty() ? Market.q(iceSym).last : f.ice.get(0).price;
+            if (f.at(q).sum() < 1 && !f.lvl.isEmpty()) q = f.top(1).get(0).price;
+        }
         Flow.Row row = f.at(q);
-        text("Hangi fiyattan kaç lot geçti?", l + 2 * u, y, r, y + 26 * u, 16 * u, bold, t.text, L);
+        text("Hangi fiyattan kaç lot geçti?", l + 2 * u, y, r - 58 * u, y + 26 * u, 16 * u, bold, t.text, L);
+        text("yaklaşık", r - 56 * u, y, r, y + 26 * u, 12 * u, reg, t.muted, R);
         y += 28 * u;
         float ew = Math.min(118 * u, (r - l) * 0.29f), h = 50 * u;
         box(l, y, l + ew, y + h, 7 * u, t.accent);
@@ -561,7 +565,7 @@ final class Painter {
         text("Fiyatı yaz", l + 9 * u, y + 4 * u, l + ew - 6 * u, y + 20 * u, 11.5f * u, reg, t.muted, L);
         text(q > 0 ? Core.num(q, 3) : "dokun", l + 9 * u, y + 20 * u, l + ew - 6 * u, y + 46 * u, 18 * u, bold, t.text, L);
         hit(l, y, l + ew, y + h, "yaz");
-        String[] n = {"Toplam", "Satış", "Alış", "Yönü belirsiz"};
+        String[] n = {"Toplam", "Satış", "Alış", "Belirsiz"};
         double[] v = {row.sum(), row.v[Flow.SELL], row.v[Flow.BUY], row.v[Flow.UNK]};
         int[] co = {t.warn, t.ask, t.bid, t.muted};
         int k = v[3] >= 1 ? 4 : 3;
@@ -589,7 +593,7 @@ final class Painter {
             text(kn[i], x + 11 * u, y, x + 12 * u + tw, y + 18 * u, 11.5f * u, reg, t.text2, L);
             x += tw + 20 * u;
         }
-        String src = !f.bars.isEmpty() ? "09:30’dan beri, yaklaşık" : f.rec.isEmpty() ? "" : hm(f.rec.get(0)[0]) + " sonrası, yaklaşık";
+        String src = !f.bars.isEmpty() ? "09:30’dan beri" : f.rec.isEmpty() ? "" : hm(f.rec.get(0)[0]) + " sonrası";
         if (r - x > 70 * u) text(src, x, y, r, y + 18 * u, 11.5f * u, reg, t.muted, R);
         y += 20 * u;
         float rh = 25 * u;

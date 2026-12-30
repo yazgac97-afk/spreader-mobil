@@ -378,6 +378,7 @@ final class Panels {
             } else if (nw.kind == Core.PRINT) add(row(btn("Bir kez çalsın", !nw.rep, () -> { nw.rep = false; fill(); }), btn("Her seferinde çalsın", nw.rep, () -> { nw.rep = true; fill(); })), 6);
             else add(row(btn("Satış sürerse", !nw.buy, () -> { nw.buy = false; fill(); }), btn("Alış sürerse", nw.buy, () -> { nw.buy = true; fill(); })), 6);
             double v = value();
+            if (nw.kind == Core.KEEP && typed == null && typedLot.isEmpty()) typedLot = "1000";
             EditText e = edit(fl ? "fiyat" : "değer", typed != null ? typed : Double.isNaN(v) || v <= 0 ? "" : String.format(java.util.Locale.US, "%." + nw.dec() + "f", v), InputType.TYPE_CLASS_PHONE);
             e.setSelectAllOnFocus(true);
             EditText lot = edit(nw.kind == Core.KEEP ? "1000" : "hepsi", typedLot, InputType.TYPE_CLASS_NUMBER);
