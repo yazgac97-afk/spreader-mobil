@@ -23,6 +23,7 @@ public class MainActivity extends Activity {
     private Screen v;
     private Panels panel;
     private boolean asked;
+    private boolean ice; // iceberg sayfası açık
     private final Runnable watch = () -> v.invalidate();
 
     @Override protected void onCreate(Bundle b) {
@@ -62,6 +63,17 @@ public class MainActivity extends Activity {
             a.up = true;
             a.v = i.getFloatExtra("alarm", 0);
             synchronized (Market.class) { App.alarms.clear(); App.alarms.add(a); }
+            App.saveAlarms();
+        }
+        if (i.hasExtra("akis")) synchronized (Market.class) { // Ocak'ın alışından geçen işlem ve süren satış
+            App.alarms.clear();
+            String s = Core.contracts(Core.now().toLocalDate()).get(1).sym;
+            for (int k = 0; k < 2; k++) {
+                Core.Alarm x = new Core.Alarm();
+                x.sym = s; x.kind = Core.PRINT + k; x.v = Market.q(s).bid; x.lot = k == 0 ? 20 : 300; x.rep = true;
+                x.start(Core.now(), Flow.of(s));
+                App.alarms.add(x);
+            }
             App.saveAlarms();
         }
         String p = i.getStringExtra("panel");
@@ -143,7 +155,20 @@ public class MainActivity extends Activity {
     private void act(String a) {
         if (panel != null) panel.close();
         panel = null;
+        if (a.startsWith("ice:") || a.startsWith("sym:")) { ice = true; Painter.iceSym = a.substring(4); Painter.iceP = Double.NaN; Painter.icePg = 0; }
+        if (a.startsWith("p:")) Painter.iceP = Double.parseDouble(a.substring(2));
         switch (a) {
+            case "ice": ice = true; Painter.iceHelp = false; break;
+            case "icekapat": if (Painter.iceHelp) Painter.iceHelp = false; else ice = false; break;
+            case "yardim": Painter.iceHelp = !Painter.iceHelp; break;
+            case "sonra": Painter.icePg++; break;
+            case "once": Painter.icePg--; break;
+            case "haber":
+                boolean on = App.on("iceHaber", true) || App.on("iceArka", false);
+                App.set("iceHaber", !on);
+                if (on) App.set("iceArka", false);
+                break;
+            case "yaz": (panel = new Panels(this)).price(); break;
             case "pencere":
                 if (Settings.canDrawOverlays(this)) {
                     FeedService.start(this, FeedService.FLOAT);
@@ -168,6 +193,12 @@ public class MainActivity extends Activity {
         super.onPictureInPictureModeChanged(in, c);
         if (in && panel != null) panel.close();
         v.invalidate();
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() {
+        if (ice) act("icekapat");
+        else super.onBackPressed();
     }
 
     @Override protected void onDestroy() {
@@ -205,6 +236,7 @@ public class MainActivity extends Activity {
             if (p == null || dens != d) { p = new Painter(getContext(), d); dens = d; }
             synchronized (Market.class) {
                 if (isInPictureInPictureMode()) p.mini(c, getWidth(), getHeight(), false, "");
+                else if (ice) p.ice(c, getWidth(), getHeight(), il, it, ir, ib);
                 else p.main(c, getWidth(), getHeight(), il, it, ir, ib);
             }
             if (p.busy) postInvalidateDelayed(33);

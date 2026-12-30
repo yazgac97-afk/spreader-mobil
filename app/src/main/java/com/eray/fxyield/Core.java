@@ -139,22 +139,78 @@ final class Core {
         return o;
     }
 
+    static final int PRINT = 4, KEEP = 5;
+
     static final class Alarm {
         String sym;
-        int kind; // 0 fiyat alış, 1 fiyat satış, 2 faiz alış, 3 faiz satış
+        int kind; // 0 fiyat alış, 1 fiyat satış, 2 faiz alış, 3 faiz satış, 4 bu fiyattan işlem, 5 bu fiyattan sürerse
         boolean up;
         double v;
         String hit = "";
+        double lot;        // 4: en az lot, 5: kaç lotta bir
+        boolean buy, rep;  // 5: alış sürerse; 4: her seferinde
+        double base, seen; // 5: son haberdeki toplam; 4: son bakılan işlemin saati (ms)
+        String day = "";   // base ve seen'in günü
 
         static final String[] KIND = {"Fiyat alış", "Fiyat satış", "Faiz alış", "Faiz satış"};
 
-        int dec() { return kind > 1 ? 2 : sym.equals(SPOT) ? 4 : 3; }
+        boolean flow() { return kind >= PRINT; }
+
+        /** Bekleyen alarm: henüz çalmadı ya da her seferinde çalıyor. */
+        boolean active() { return hit.isEmpty() || kind == KEEP || kind == PRINT && rep; }
+
+        int dec() { return kind == 2 || kind == 3 ? 2 : sym.equals(SPOT) ? 4 : 3; }
 
         boolean fires(double now) { return !Double.isNaN(now) && (up ? now >= v - 1e-9 : now <= v + 1e-9); }
 
-        @Override public String toString() {
-            return name(sym) + " " + KIND[kind].toLowerCase(new Locale("tr")) + (up ? " ≥ " : " ≤ ") + num(v, dec()) + (kind > 1 ? "%" : "");
+        String act() { return buy ? "alış" : "satış"; }
+
+        private int side() { return buy ? Flow.BUY : Flow.SELL; }
+
+        /** Kurulduğu andan sonrasına bakar. */
+        void start(ZonedDateTime t, Flow f) {
+            day = t.toLocalDate().toString();
+            seen = Flow.ms(t);
+            base = f.at(v).v[side()];
         }
+
+        /** İşlem ve kademe alarmı; çalacaksa metni, yoksa null. last: ayrıntı gelmeden görülen son işlem. */
+        String check(ZonedDateTime t, Flow f, Market.Trade last) {
+            if (!day.equals(t.toLocalDate().toString())) { day = t.toLocalDate().toString(); seen = base = 0; } // yeni gün baştan sayılır
+            String p = ay(sym) + " " + dan(num(v, 3)) + " ";
+            Flow.Row r = f.at(v);
+            if (kind == KEEP) {
+                double s = r.v[side()];
+                if (lot < 1 || s - base < lot) return null;
+                base += Math.floor((s - base) / lot) * lot;
+                return p + act() + " sürüyor. Bugün " + Flow.text(r);
+            }
+            if (!hit.isEmpty() && Flow.ms(t) - seen < 15_000) return null; // her seferinde çalan alarm üst üste ötmesin
+            double best = 0;
+            for (Flow.Fill x : f.fills) if (x.ms > seen && Math.abs(x.price - v) < 1e-9 && x.qty >= Math.max(1, lot)) best = Math.max(best, x.qty);
+            if (best == 0 && lot <= 1 && last != null && !last.min && Math.abs(last.price - v) < 1e-9 && Market.time(last.at).toLocalDate().equals(t.toLocalDate()) && Flow.ms(Market.time(last.at)) > seen) best = last.qty;
+            if (best == 0) return null;
+            seen = Flow.ms(t);
+            return p + num(best, 0) + " lot geçti. Bugün " + Flow.text(r);
+        }
+
+        @Override public String toString() {
+            String p = num(v, dec()), n = ay(sym) + " ";
+            if (kind == PRINT) return n + dan(p) + (lot > 0 ? " en az " + num(lot, 0) + " lot" : " işlem") + " geçince" + (rep ? ", her seferinde" : "");
+            if (kind == KEEP) return n + dan(p) + " her " + num(lot, 0) + " lot " + act() + "ta";
+            return n + KIND[kind].toLowerCase(new Locale("tr")) + " " + p + (kind > 1 ? "%" : "") + (up ? " üstüne çıkınca" : " altına inince");
+        }
+    }
+
+    static String ay(String sym) { return sym.equals(SPOT) ? SPOT : AY[Integer.parseInt(sym.substring(8, 10)) - 1]; }
+
+    /** Rakamla yazılan fiyata gelen ek, son okunan sayıya göre: 52.930'dan, 52.943'ten. */
+    static String dan(String v) {
+        String d = v.substring(Math.max(0, v.length() - 3));
+        int a = d.charAt(0) - '0', b = d.charAt(1) - '0', c = d.charAt(2) - '0';
+        String s = c != 0 ? new String[]{"", "den", "den", "ten", "ten", "ten", "dan", "den", "den", "dan"}[c]
+                : b != 0 ? new String[]{"", "dan", "den", "dan", "tan", "den", "tan", "ten", "den", "dan"}[b] : a != 0 ? "den" : "dan";
+        return v + "’" + s;
     }
 
     static String name(String sym) {

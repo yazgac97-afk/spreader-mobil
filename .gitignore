@@ -5,3 +5,5 @@ local.properties
 *.p12
 *.keystore
 /cikti/
+# gerçek piyasa kaydı, herkese açık depoya konmaz
+app/src/test/resources/

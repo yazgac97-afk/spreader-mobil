@@ -271,89 +271,221 @@ final class Panels {
 
     private TextView curV;
 
-    private double value() { return Market.value(nw.sym, nw.kind, App.vkg(nw.sym)); }
+    private double value() {
+        if (nw.flow()) synchronized (Market.class) { double v = Market.q(nw.sym).last; return v > 0 ? v : Double.NaN; }
+        return Market.value(nw.sym, nw.kind, App.vkg(nw.sym));
+    }
 
     private void cur() {
         double v = value();
-        if (curV != null) curV.setText(Double.isNaN(v) ? "şu an fiyat yok" : "şu an " + Core.num(v, nw.dec()) + (nw.kind > 1 ? "%" : ""));
+        if (curV != null) curV.setText(Double.isNaN(v) ? (nw.flow() ? "Fiyat" : "şu an fiyat yok") : nw.flow() ? "Fiyat (son işlem " + Core.num(v, 3) + ")" : (nw.kind < 2 ? "Fiyat" : "Faiz %") + "   (şu an " + Core.num(v, nw.dec()) + ")");
+    }
+
+    private static final String[][] TYPES = {{"Fiyat bir seviyeye gelince", "alış ya da satış"}, {"Faiz bir seviyeye gelince", "alış ya da satış"}, {"Bu fiyattan işlem geçince", "alım satım olunca"}, {"Bu fiyattan satış / alış sürerse", "her şu kadar lotta"}, {"Iceberg çıkınca", "robot bulunca"}};
+    private boolean iceSel;
+    private String typedLot = "";
+
+    private void step(String n, String s) {
+        LinearLayout h = new LinearLayout(a);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        TextView k = txt(n, 13, t.onAccent, bold);
+        k.setGravity(Gravity.CENTER);
+        k.setBackground(bg(t.accent, 11));
+        h.addView(k, new LinearLayout.LayoutParams(px(22), px(22)));
+        TextView q = txt(s, 15, t.text, bold);
+        q.setPadding(px(9), 0, 0, 0);
+        h.addView(q);
+        add(h, 13);
+    }
+
+    private View type(int i) {
+        boolean on = (iceSel ? 4 : nw.kind < 4 ? nw.kind / 2 : nw.kind - 2) == i, off = i > 1 && i < 4 && nw.sym.equals(Core.SPOT);
+        LinearLayout l = new LinearLayout(a);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        l.setPadding(px(12), 0, px(10), 0);
+        l.setBackground(bg(on ? t.bid : t.hover, 7));
+        l.addView(txt(TYPES[i][0], 14, on ? 0xFFFFFFFF : t.text, med), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        l.addView(txt(off ? "yalnız vadelide" : TYPES[i][1], 12, on ? 0xFFFFFFFF : t.text2, reg));
+        l.setMinimumHeight(px(34));
+        l.setAlpha(off ? 0.45f : 1);
+        if (!off) l.setOnClickListener(v -> {
+            iceSel = i == 4;
+            if (i < 4) nw.kind = i < 2 ? i * 2 : i + 2;
+            typed = null;
+            typedLot = i == 3 ? "1000" : "";
+            fill();
+        });
+        return l;
+    }
+
+    /** Kutulardaki değerlerle alarm; eksikse null. */
+    private Core.Alarm read(EditText e, EditText lot) {
+        double x = Core.parse(e.getText().toString());
+        if (Double.isNaN(x) || x <= 0) return null;
+        Core.Alarm n = new Core.Alarm();
+        n.sym = nw.sym; n.kind = nw.kind; n.up = nw.up; n.v = n.flow() ? Math.round(x * 1000) / 1000.0 : x; n.rep = nw.rep && nw.kind == Core.PRINT; n.buy = nw.buy && nw.kind == Core.KEEP;
+        if (n.flow()) {
+            String s = lot.getText().toString().replaceAll("[^0-9]", "");
+            n.lot = s.isEmpty() ? 0 : Double.parseDouble(s);
+            if (n.kind == Core.KEEP && n.lot < 1) return null;
+        }
+        return n;
+    }
+
+    private static final class Watch implements android.text.TextWatcher {
+        final Runnable r;
+        Watch(Runnable r) { this.r = r; }
+        @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+        @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+        @Override public void afterTextChanged(android.text.Editable s) { r.run(); }
+    }
+
+    private LinearLayout pair(View x, View y) {
+        LinearLayout r = new LinearLayout(a);
+        r.setBaselineAligned(false);
+        r.addView(x, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        p.leftMargin = px(8);
+        r.addView(y, p);
+        return r;
     }
 
     private void fill() {
         col.removeAllViews();
-        lab("Kontrat");
         List<Core.Contract> cs = Core.contracts(Core.now().toLocalDate());
+        step("1", "Hangisi için?");
         add(row(sym(Core.SPOT, "USDTRY"), sym(cs.get(0).sym, cs.get(0).month + " " + cs.get(0).code), sym(cs.get(1).sym, cs.get(1).month + " " + cs.get(1).code)), 6);
-        lab("Neye bakılsın");
-        TextView[] k = new TextView[nw.sym.equals(Core.SPOT) ? 2 : 4];
-        for (int i = 0; i < k.length; i++) {
-            int n = i;
-            k[i] = btn(Core.Alarm.KIND[i], nw.kind == i, () -> { nw.kind = n; typed = null; fill(); });
-        }
-        add(row(k), 6);
-        add(row(btn("Bu değere çıkınca", nw.up, () -> { nw.up = true; fill(); }), btn("Bu değere inince", !nw.up, () -> { nw.up = false; fill(); })), 8);
-        curV = txt("", 12.5f, t.muted, reg);
-        cur();
-        add(curV, 12);
-        double v = value();
-        EditText e = edit("değer", typed != null ? typed : Double.isNaN(v) ? "" : String.format(java.util.Locale.US, "%." + nw.dec() + "f", v), InputType.TYPE_CLASS_PHONE);
-        e.setSelectAllOnFocus(true);
-        TextView msg = txt("", 12.5f, t.warn, med);
-        Runnable go = () -> {
-            double x = Core.parse(e.getText().toString());
-            if (Double.isNaN(x)) { msg.setText("Değeri rakamla yaz, örneğin 52.950"); return; }
-            Core.Alarm n = new Core.Alarm();
-            n.sym = nw.sym; n.kind = nw.kind; n.up = nw.up; n.v = x;
-            if (n.fires(value())) { msg.setText("Değer zaten orada; alarm hemen çalardı."); return; }
-            synchronized (Market.class) {
-                if (App.alarms.size() >= 10) App.alarms.removeIf(q -> !q.hit.isEmpty());
-                if (App.alarms.size() >= 10) { msg.setText("En çok 10 alarm kurulabilir; birini sil."); return; }
-                App.alarms.add(n);
+        step("2", "Ne olunca çalsın?");
+        for (int i = 0; i < 5; i++) add(type(i), i == 0 ? 6 : 4);
+        step("3", iceSel ? "Değer yazmana gerek yok" : "Değerleri yaz");
+        TextView say = txt("", 13.5f, t.warn, med), info = txt("", 12.5f, t.text2, reg);
+        curV = null;
+        Runnable go;
+        if (iceSel) {
+            say.setText(cs.get(0).month + " ya da " + cs.get(1).month + " kontratında yeni bir iceberg görülünce çalacak, ekran kapalıyken de.");
+            go = () -> {
+                App.set("iceArka", true);
+                iceSel = false;
+                fill();
+                FeedService.start(a, "");
+            };
+        } else {
+            boolean fl = nw.flow();
+            if (nw.kind < 4) {
+                TextView[] b = {btn("Alış", nw.kind % 2 == 0, () -> { nw.kind = nw.kind / 2 * 2; typed = null; fill(); }), btn("Satış", nw.kind % 2 == 1, () -> { nw.kind = nw.kind / 2 * 2 + 1; typed = null; fill(); }),
+                        btn("Çıkınca", nw.up, () -> { nw.up = true; fill(); }), btn("İnince", !nw.up, () -> { nw.up = false; fill(); })};
+                add(row(b), 6);
+            } else if (nw.kind == Core.PRINT) add(row(btn("Bir kez çalsın", !nw.rep, () -> { nw.rep = false; fill(); }), btn("Her seferinde çalsın", nw.rep, () -> { nw.rep = true; fill(); })), 6);
+            else add(row(btn("Satış sürerse", !nw.buy, () -> { nw.buy = false; fill(); }), btn("Alış sürerse", nw.buy, () -> { nw.buy = true; fill(); })), 6);
+            double v = value();
+            EditText e = edit(fl ? "fiyat" : "değer", typed != null ? typed : Double.isNaN(v) || v <= 0 ? "" : String.format(java.util.Locale.US, "%." + nw.dec() + "f", v), InputType.TYPE_CLASS_PHONE);
+            e.setSelectAllOnFocus(true);
+            EditText lot = edit(nw.kind == Core.KEEP ? "1000" : "hepsi", typedLot, InputType.TYPE_CLASS_NUMBER);
+            lot.setSelectAllOnFocus(true);
+            curV = txt("", 12.5f, t.muted, reg);
+            if (fl) {
+                add(pair(curV, txt(nw.kind == Core.KEEP ? "Kaç lotta bir haber versin" : "En az lot (boşsa hepsi)", 12.5f, t.muted, reg)), 9);
+                add(pair(e, lot), 4);
+            } else {
+                add(curV, 9);
+                add(e, 4);
             }
+            cur();
+            Runnable tell = () -> {
+                typed = e.getText().toString();
+                typedLot = lot.getText().toString();
+                Core.Alarm n = read(e, lot);
+                info.setText("");
+                if (n == null) { say.setText(fl ? "Fiyatı ve lotu rakamla yaz." : "Değeri rakamla yaz, örneğin " + (nw.kind < 2 ? "52.950" : "29.50")); return; }
+                say.setText(n + (n.rep || n.kind == Core.KEEP ? " çalacak." : " bir kez çalacak."));
+                if (fl) synchronized (Market.class) { info.setText("Bugün bu fiyattan " + Flow.text(Flow.of(n.sym).at(n.v))); }
+            };
+            e.addTextChangedListener(new Watch(tell));
+            lot.addTextChangedListener(new Watch(tell));
+            tell.run();
+            go = () -> {
+                Core.Alarm n = read(e, lot);
+                if (n == null) { tell.run(); return; }
+                if (n.fires(n.flow() ? Double.NaN : value())) { say.setText("Değer zaten orada; alarm hemen çalardı."); return; }
+                synchronized (Market.class) {
+                    if (App.alarms.size() >= 10) App.alarms.removeIf(q -> !q.active());
+                    if (App.alarms.size() >= 10) { say.setText("En çok 10 alarm kurulabilir; birini sil."); return; }
+                    if (n.flow()) n.start(Core.now(), Flow.of(n.sym));
+                    App.alarms.add(n);
+                }
+                App.saveAlarms();
+                typed = null;
+                fill();
+                FeedService.start(a, "");
+            };
+            Runnable g = go;
+            for (EditText q : new EditText[]{e, lot}) q.setOnEditorActionListener((x, w, z) -> { g.run(); return true; });
+        }
+        add(say, 9);
+        if (!iceSel && nw.flow()) add(info, 4);
+        Runnable g = go;
+        add(btn("Alarmı kur", true, g), 9);
+        List<Core.Alarm> ls;
+        synchronized (Market.class) { ls = new java.util.ArrayList<>(App.alarms); }
+        boolean ic = App.on("iceArka", false);
+        add(txt("Kurulu alarmlar", 13, t.text, bold), 13);
+        if (ls.isEmpty() && !ic) add(txt("Yok. Alarmlar uygulama kapalıyken de çalışır.", 12.5f, t.muted, reg), 6);
+        if (ic) item("Iceberg çıkınca (iki kontrat)", "", true, () -> App.set("iceArka", false));
+        for (Core.Alarm x : ls) item(x.toString(), x.hit, x.active(), () -> {
+            synchronized (Market.class) { App.alarms.remove(x); }
             App.saveAlarms();
-            typed = null;
-            fill();
-            FeedService.start(a, "");
-        };
-        e.setOnEditorActionListener((q, w, z) -> { go.run(); return true; });
-        e.setOnFocusChangeListener((q, f) -> typed = e.getText().toString());
-        LinearLayout r = new LinearLayout(a);
-        r.setBaselineAligned(false);
-        r.addView(e, new LinearLayout.LayoutParams(0, px(44), 1.2f));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, px(44), 1);
-        p.leftMargin = px(8);
-        r.addView(btn("Alarm kur", true, go), p);
-        add(r, 6);
-        add(msg, 6);
-        synchronized (Market.class) {
-            if (App.alarms.isEmpty()) add(txt("Kurulu alarm yok. Alarm bir kez çalar; uygulama kapalıyken de çalışır.", 12.5f, t.muted, reg), 6);
-            for (Core.Alarm x : App.alarms) {
-                LinearLayout l = new LinearLayout(a);
-                l.setGravity(Gravity.CENTER_VERTICAL);
-                l.setBackground(bg(t.bg, 7));
-                l.setPadding(px(12), 0, px(4), 0);
-                LinearLayout tx = new LinearLayout(a);
-                tx.setOrientation(LinearLayout.VERTICAL);
-                tx.addView(txt(x.toString(), 14, x.hit.isEmpty() ? t.text : t.muted, med));
-                if (!x.hit.isEmpty()) tx.addView(txt("çaldı " + x.hit, 11.5f, t.warn, reg));
-                l.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-                l.addView(btn("Sil", false, () -> {
-                    synchronized (Market.class) { App.alarms.remove(x); }
-                    App.saveAlarms();
-                    fill();
-                }), new LinearLayout.LayoutParams(px(54), px(34)));
-                l.setMinimumHeight(px(44));
-                add(l, 6);
-            }
-        }
+        });
+    }
+
+    private void item(String s, String hit, boolean on, Runnable del) {
+        LinearLayout l = new LinearLayout(a);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        l.setBackground(bg(t.bg, 7));
+        l.setPadding(px(12), 0, px(4), 0);
+        LinearLayout tx = new LinearLayout(a);
+        tx.setOrientation(LinearLayout.VERTICAL);
+        tx.addView(txt(s, 13.5f, on ? t.text : t.muted, med));
+        if (!hit.isEmpty()) tx.addView(txt("çaldı " + hit, 11.5f, t.warn, reg));
+        l.addView(tx, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        l.addView(btn("Sil", false, () -> { del.run(); fill(); }), new LinearLayout.LayoutParams(px(54), px(34)));
+        l.setMinimumHeight(px(42));
+        add(l, 5);
     }
 
     private TextView sym(String s, String n) {
         return btn(n, nw.sym.equals(s), () -> {
             nw.sym = s;
-            if (s.equals(Core.SPOT)) nw.kind %= 2;
+            if (s.equals(Core.SPOT) && nw.flow()) nw.kind = 0;
             typed = null;
             fill();
         });
+    }
+
+    // ---- iceberg sayfasındaki fiyat kutusu
+
+    void price() {
+        open("Hangi fiyat?");
+        EditText e = edit("ör. 52.950", Double.isNaN(Painter.iceP) ? "" : String.format(java.util.Locale.US, "%.3f", Painter.iceP), InputType.TYPE_CLASS_PHONE);
+        e.setSelectAllOnFocus(true);
+        TextView msg = txt("Bu fiyattan bugün kaç lot satış, kaç lot alış geçtiğini gösterir.", 12.5f, t.muted, reg);
+        Runnable go = () -> {
+            double x = Core.parse(e.getText().toString());
+            if (Double.isNaN(x) || x <= 0) { msg.setText("Fiyatı rakamla yaz, örneğin 52.950"); msg.setTextColor(t.warn); return; }
+            Painter.iceP = Math.round(x * 1000) / 1000.0;
+            dlg.dismiss();
+        };
+        e.setOnEditorActionListener((q, w, z) -> { go.run(); return true; });
+        LinearLayout r = new LinearLayout(a);
+        r.setBaselineAligned(false);
+        r.addView(e, new LinearLayout.LayoutParams(0, px(46), 1.3f));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, px(46), 1);
+        p.leftMargin = px(8);
+        r.addView(btn("Göster", true, go), p);
+        add(r, 8);
+        add(msg, 8);
+        dlg.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        dlg.show();
+        e.requestFocus();
     }
 
     // ---- VKG

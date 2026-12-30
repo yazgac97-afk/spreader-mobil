@@ -45,7 +45,7 @@ final class Market {
         return x;
     }
 
-    static synchronized void clear() { Q.clear(); SPOT_T.clear(); SPOT_V.clear(); at = 0; }
+    static synchronized void clear() { Flow.clear(); Q.clear(); SPOT_T.clear(); SPOT_V.clear(); at = 0; }
 
     static boolean live(long t) { return at > 0 && t - at < 35_000; }
 
@@ -90,6 +90,7 @@ final class Market {
                     if (x.trades.size() > 400) x.trades.subList(0, 100).clear();
                 }
                 x.lastVol = v;
+                Flow.of(s).addVol(Flow.ms(now), v);
                 x.qty = v;
                 x.tl = d(o, "volume");
             }

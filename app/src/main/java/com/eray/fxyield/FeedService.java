@@ -23,6 +23,7 @@ import android.provider.Settings;
 import android.util.Log;
 
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -168,12 +169,14 @@ public class FeedService extends Service {
             for (Core.Contract x : cs) a.put(x.sym);
             Market.prices(c.call("marketSnapshot", Market.args("action", "price", "symbols", a, "includeDetails", true)), System.currentTimeMillis(), Core.now());
         }));
+        boolean flow = App.flowAlarms() || (screen && App.on("iceHaber", true));
+        for (Core.Contract x : cs) { // işlem kaydı ve iceberg robotu; tahta açıkken derinlik isteğinin içinde gelir
+            if (!full && flow) o.add(new Job("derinlik " + x.sym, 45_000 * k, c -> depth(c, x.sym)));
+            if (full || flow) o.add(new Job("dakika " + x.sym, (full ? 180_000 : 300_000) * k, c -> bars(c, x.sym)));
+        }
         if (!full) return o; // yüzen pencere ve alarm için fiyatlar yeter, sorgu hakkı boşa gitmesin
         for (Core.Contract x : cs) {
-            o.add(new Job("derinlik " + x.sym, 4000 * k, c -> Market.depth(x.sym, c.call("marketDepth", Market.args("symbol", x.sym, "action", "depth")), System.currentTimeMillis())));
-            boolean many;
-            synchronized (Market.class) { many = Market.q(x.sym).many; }
-            if (!many) o.add(new Job("gecmis " + x.sym, 120_000, c -> bars(c, x.sym)));
+            o.add(new Job("derinlik " + x.sym, 4000 * k, c -> depth(c, x.sym)));
         }
         o.add(new Job("ap", 60_000 * k, c -> Market.openInterest(c.call("derivativeAnalysis",
                 Market.args("mode", "ranker", "type", "future", "analysisType", "volume", "assetType", "X", "period", "today", "top", 25)))));
@@ -182,9 +185,27 @@ public class FeedService extends Service {
     }
 
     private static void bars(Mcp c, String sym) throws Mcp.Err {
-        String d = Core.tradeDay(Core.now()).toString();
-        Market.minutes(sym, c.call("historicalData", Market.args("symbol", sym, "startDate", d, "endDate", d, "interval", "1min", "rawBars", true, "limit", 200, "includeStatistics", false, "includeBenchmark", false)));
+        ZonedDateTime now = Core.now();
+        String d = Core.tradeDay(now).toString();
+        JSONObject j = c.call("historicalData", Market.args("symbol", sym, "startDate", d, "endDate", d, "interval", "1min", "rawBars", true, "limit", 1000, "includeStatistics", false, "includeBenchmark", false));
+        boolean many;
+        synchronized (Market.class) { many = Market.q(sym).many; }
+        if (!many || sym.equals(Core.SPOT)) Market.minutes(sym, j);
+        if (!sym.equals(Core.SPOT) && d.equals(now.toLocalDate().toString())) Flow.minutes(sym, j, now.toLocalDate(), now.getHour() * 60 + now.getMinute());
     }
+
+    /** Kademeler. Otuz saniyede bir aynı istekle en iyi alış/satışın bütün değişimleri de alınır; ayrı sorgu harcanmaz. */
+    private static void depth(Mcp c, String sym) throws Mcp.Err {
+        long t = System.currentTimeMillis(), at;
+        synchronized (Market.class) { at = Flow.of(sym).at; }
+        boolean rec = t - at >= 29_000;
+        JSONObject j = c.call("marketDepth", rec ? Market.args("symbol", sym, "action", "all", "includeSnapshots", true) : Market.args("symbol", sym, "action", "depth"));
+        Market.depth(sym, j, System.currentTimeMillis());
+        if (rec) Flow.quotes(sym, j, System.currentTimeMillis());
+    }
+
+    private final java.util.Set<String> iceSeen = new java.util.HashSet<>(); // haber verilmiş icebergler
+
 
     private void nap(long ms) {
         synchronized (bell) {
@@ -243,9 +264,8 @@ public class FeedService extends Service {
             } catch (Mcp.Err | RuntimeException e) { // beklenmedik cevap uygulamayı kapatmasın
                 Log.w("FXYield", best.key, e);
                 if (best.key.equals("fiyat")) {
-                    error = e instanceof Mcp.Err ? e.getMessage() : "Matriks’ten beklenmedik cevap geldi";
+                    if (++fails > 1) error = (e instanceof Mcp.Err ? e.getMessage() : "Matriks’ten beklenmedik cevap geldi") + ", yeniden deneniyor"; // tek seferlik kopma ekrana yazılmaz
                     c = null;
-                    fails++;
                     tell();
                     nap(Math.min(3000L * fails, 30_000));
                 }
@@ -272,12 +292,28 @@ public class FeedService extends Service {
         synchronized (Market.class) {
             if (!Market.live(t)) return;
             for (Core.Alarm a : App.alarms) {
-                if (!a.hit.isEmpty() || (!a.sym.equals(Core.SPOT) && !Core.open(now))) continue; // vadelide yalnız seans içinde
+                if (!a.active() || (!a.sym.equals(Core.SPOT) && !Core.open(now))) continue; // vadelide yalnız seans içinde
+                if (a.flow()) {
+                    List<Market.Trade> tr = Market.q(a.sym).trades;
+                    String s = a.check(now, Flow.of(a.sym), tr.isEmpty() ? null : tr.get(tr.size() - 1));
+                    if (s == null) continue;
+                    a.hit = String.format("%02d:%02d:%02d", now.getHour(), now.getMinute(), now.getSecond());
+                    l.add(s);
+                    continue;
+                }
                 double v = Market.value(a.sym, a.kind, App.vkg(a.sym));
                 if (!a.fires(v)) continue;
                 a.hit = String.format("%02d:%02d:%02d", now.getHour(), now.getMinute(), now.getSecond());
                 l.add(a + "  (şu an " + Core.num(v, a.dec()) + ")");
             }
+            if (Core.open(now) && (App.on("iceHaber", true) || App.on("iceArka", false)))
+                for (Core.Contract k : Core.contracts(now.toLocalDate())) {
+                    Flow f = Flow.of(k.sym);
+                    if (t - f.at > 90_000) continue;
+                    for (Flow.Ice i : f.ice)
+                        if (i.live && i.conf >= 2 && iceSeen.add(k.sym + i.price + i.buy + i.first))
+                            l.add(k.month + " " + Core.num(i.price, 3) + ": olası iceberg, " + i.who() + ". " + Core.num(i.clip, 0) + " lot gösteriyor, toplamı en az " + Core.num(i.total, 0));
+                }
         }
         if (l.isEmpty()) return;
         App.saveAlarms();

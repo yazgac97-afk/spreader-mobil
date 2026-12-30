@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 
 /** Sorguları dakikaya yayar; Matriks sınırına çarpınca yavaşlar, sonra kendini usulca toparlar. */
 final class Pacer {
-    static final int MAX = 30, MIN = 8; // hesap sınırı dakikada 60; bilgisayardaki uygulamalara da yer kalsın
+    static final int MAX = 26, MIN = 8; // hesap sınırı dakikada 60; masaüstü 30 kullanır, ikisi birlikte açıkken de sınır dolmasın
     int max = MAX, ceil = MAX, hits;
     long until;
     private long grew, tried;

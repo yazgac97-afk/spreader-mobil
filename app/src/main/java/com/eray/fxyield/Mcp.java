@@ -70,6 +70,8 @@ final class Mcp {
                 if (r != null) return r;
             }
             throw new Err("Matriks’ten okunamayan cevap geldi");
+        } catch (java.net.UnknownHostException e) {
+            throw new Err("İnternete ulaşılamıyor");
         } catch (IOException e) {
             throw new Err("Matriks’e bağlanılamadı");
         } catch (JSONException e) {

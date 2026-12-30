@@ -87,7 +87,7 @@ public class CoreTest {
         assertFalse(a.fires(Double.NaN));
         a.up = false;
         assertTrue(a.fires(52.94));
-        assertEquals("Ocak (0127) fiyat alış ≤ 52.950", a.toString());
+        assertEquals("Ocak fiyat alış 52.950 altına inince", a.toString());
     }
 
     @Test public void pacer() {
@@ -100,14 +100,14 @@ public class CoreTest {
             n++;
             t += 50;
         }
-        assertTrue("" + n, n >= 140 && n <= 151);
+        assertTrue("" + n, n >= 120 && n <= 131);
         String s = "RATE_LIMIT_EXCEEDED: Too many requests. Limit is 60/minute. Retry in 60 seconds. (retryAfterSeconds=60)";
         assertTrue(Pacer.isLimit(s));
         assertEquals(60_000, Pacer.retryMs(s));
         assertFalse(Pacer.isLimit("limit parametresi hatalı"));
         p.limited(t, 60_000);
         assertEquals(61_000, p.delay(t));
-        assertEquals(21, p.max);
+        assertEquals(18, p.max);
     }
 
     @Test public void session() {

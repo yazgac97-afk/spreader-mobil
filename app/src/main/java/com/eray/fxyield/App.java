@@ -36,6 +36,7 @@ public class App extends Application {
     static void init(Context c) {
         if (sp != null) return;
         sp = c.getSharedPreferences("ayar", MODE_PRIVATE);
+        Flow.dir = new java.io.File(c.getFilesDir(), "kayit");
         try {
             JSONArray a = new JSONArray(sp.getString("alarm", "[]"));
             for (int i = 0; i < a.length(); i++) {
@@ -46,6 +47,12 @@ public class App extends Application {
                 x.up = o.getBoolean("u");
                 x.v = o.getDouble("v");
                 x.hit = o.optString("h");
+                x.lot = o.optDouble("l", 0);
+                x.buy = o.optBoolean("b");
+                x.rep = o.optBoolean("r");
+                x.base = o.optDouble("t", 0);
+                x.seen = o.optDouble("n", 0);
+                x.day = o.optString("d");
                 alarms.add(x);
             }
         } catch (JSONException ignored) { }
@@ -54,7 +61,7 @@ public class App extends Application {
     static void saveAlarms() {
         JSONArray a = new JSONArray();
         synchronized (Market.class) {
-            for (Core.Alarm x : alarms) a.put(Market.args("s", x.sym, "k", x.kind, "u", x.up, "v", x.v, "h", x.hit));
+            for (Core.Alarm x : alarms) a.put(Market.args("s", x.sym, "k", x.kind, "u", x.up, "v", x.v, "h", x.hit, "l", x.lot, "b", x.buy, "r", x.rep, "t", x.base, "n", x.seen, "d", x.day));
         }
         sp.edit().putString("alarm", a.toString()).apply();
     }
@@ -64,8 +71,16 @@ public class App extends Application {
             int n = 0;
             List<Core.Contract> cs = Core.contracts(Core.now().toLocalDate());
             for (Core.Alarm x : alarms) // vadesi dolan kontratın alarmı servisi boşuna açık tutmasın
-                if (x.hit.isEmpty() && (x.sym.equals(Core.SPOT) || x.sym.equals(cs.get(0).sym) || x.sym.equals(cs.get(1).sym))) n++;
-            return n;
+                if (x.active() && (x.sym.equals(Core.SPOT) || x.sym.equals(cs.get(0).sym) || x.sym.equals(cs.get(1).sym))) n++;
+            return n + (on("iceArka", false) ? 1 : 0);
+        }
+    }
+
+    /** İşlem kaydı uygulama kapalıyken de gerekiyor mu? */
+    static boolean flowAlarms() {
+        synchronized (Market.class) {
+            for (Core.Alarm x : alarms) if (x.flow() && x.active()) return true;
+            return on("iceArka", false);
         }
     }
 

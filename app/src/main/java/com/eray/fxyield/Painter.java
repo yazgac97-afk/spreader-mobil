@@ -186,7 +186,7 @@ final class Painter {
         float bh = 50 * dp * k, by = bot - bh;
         box(0, by, W, H, 0, t.panel);
         int al = App.activeAlarms();
-        String[][] b = {{"pencere", "Pencere"}, {"alarm", al > 0 ? "Alarm " + al : "Alarm"}, {"vkg", "VKG"}, {"bos", "Boş"}, {"ayar", "Ayar"}};
+        String[][] b = {{"pencere", "Pencere"}, {"ice", "Iceberg"}, {"alarm", al > 0 ? "Alarm " + al : "Alarm"}, {"vkg", "VKG"}, {"bos", "Boş"}, {"ayar", "Ayar"}};
         float bw = Math.min(w / b.length, 150 * dp), bx = l + (w - bw * b.length) / 2;
         for (int i = 0; i < b.length; i++) {
             float x0 = bx + i * bw, m = 3 * dp;
@@ -327,10 +327,13 @@ final class Painter {
         boolean cnt = W > f * 27;
         float[] X = cnt ? new float[]{0, 0.13f, 0.30f, 0.5f, 0.70f, 0.87f, 1} : new float[]{0, 0.24f, 0.5f, 0.76f, 1};
         String[] hn = cnt ? new String[]{"Emir", "Miktar", "Alış", "Satış", "Miktar", "Emir"} : new String[]{"Miktar", "Alış", "Satış", "Miktar"};
+        Flow.Ice ic = nD > 2 ? Flow.live(k.sym, now) : null;
+        if (ic != null) nD--; // şerit bir kademenin yerine gelir
         int half = hn.length / 2;
         line(y, l, r);
         for (int i = 0; i < hn.length; i++) text(hn[i], l + X[i] * W + pad, y, l + X[i + 1] * W - pad, y + ch * u, f * 0.8f, reg, t.muted, i < half ? R : L);
         y += ch * u;
+        float lv0 = y;
         List<Core.Level> bs = q.bids, as = q.asks;
         if (App.on("bos", false)) { bs = Core.withGaps(bs, -1, nD); as = Core.withGaps(as, 1, nD); }
         if (bs.isEmpty() && as.isEmpty())
@@ -355,6 +358,19 @@ final class Painter {
                 text(Core.num(x.qty, 0), q0 + pad, y, q1 - pad, y + u, f, med, t.text, j == 0 ? R : L);
                 if (cnt) text(String.valueOf(x.n), l + X[cn] * W + pad, y, l + X[cn + 1] * W - pad, y + u, f * 0.9f, reg, t.muted, j == 0 ? R : L);
             }
+        }
+        if (ic != null) {
+            y = Math.max(y, lv0 + nD * u);
+            box(l, y, r, y + u - 1, 0, t.warnBg);
+            float dq = f * 0.26f, dx = l + pad + dq;
+            path.rewind();
+            path.moveTo(dx, y + u / 2 - dq); path.lineTo(dx + dq, y + u / 2); path.lineTo(dx, y + u / 2 + dq); path.lineTo(dx - dq, y + u / 2);
+            path.close();
+            p.setColor(t.warn);
+            c.drawPath(path, p);
+            text(Core.num(ic.price, 3) + " olası iceberg: en az " + Core.num(ic.total, 0) + " lot", dx + f * 0.6f, y, r - pad, y + u, f * 0.95f, med, t.warn, L);
+            hit(l, y, r, y + u, "ice:" + k.sym);
+            y += u;
         }
         // toplam ve denge
         text(q.totBid > 0 ? Core.num(q.totBid, 0) : "", l + pad, y, m - W * 0.14f, y + tot * u - 3 * dp, f * 0.92f, med, t.bidT, C);
@@ -390,6 +406,256 @@ final class Painter {
             text(Core.num(x.price, 3), l + W * 0.3f, y, l + W * 0.66f, y + u, f, med, dir, R);
             text(Core.num(x.qty, 0), l + W * 0.7f, y, r - pad, y + u, f, med, t.text, R);
         }
+    }
+
+    // ---- iceberg sayfası: Aralık ve Ocak ayrı; üstte (geniş ekranda solda) icebergler, altta hangi fiyattan kaç lot geçtiği
+
+    static String iceSym = "";
+    static double iceP = Double.NaN; // kullanıcının yazdığı ya da dokunduğu fiyat
+    static int icePg;
+    static boolean iceHelp;
+    private float u;
+
+    void ice(Canvas cv, float W, float H, float il, float it, float ir, float ib) {
+        begin(cv);
+        box(0, 0, W, H, 0, t.panel);
+        float l = il, r = W - ir, top = it, bot = H - ib, w = r - l, h = bot - top;
+        boolean wide = w >= 560 * dp;
+        u = wide ? Math.max(0.7f, Math.min(1.1f, h / (560 * dp))) * dp : Math.max(0.6f, Math.min(1.15f, Math.min(w / (380 * dp), h / (620 * dp)))) * dp;
+        float hh = 42 * u;
+        box(0, 0, W, top + hh, 0, t.bg);
+        if ("icekapat".equals(down)) box(l, top, l + hh, top + hh, 0, t.hover);
+        icon("geri", l + hh * 0.5f, top + hh / 2, hh * 0.17f, t.text);
+        hit(l, top, l + 160 * u, top + hh, "icekapat");
+        text(iceHelp ? "Nasıl okunur?" : "Iceberg robotu", l + hh, top, l + w * 0.6f, top + hh, 16.5f * u, bold, t.text, L);
+        float bx = r - 12 * u - 30 * u;
+        box(bx, top + 6 * u, bx + 30 * u, top + hh - 6 * u, 15 * u, iceHelp ? t.accent : t.hover);
+        text("?", bx, top, bx + 30 * u, top + hh, 16 * u, bold, iceHelp ? t.onAccent : t.text, C);
+        hit(bx - 14 * u, top, r, top + hh, "yardim");
+        ZonedDateTime z = Core.now();
+        text(String.format("%02d:%02d:%02d", z.getHour(), z.getMinute(), z.getSecond()), bx - 90 * u, top, bx - 14 * u, top + hh, 14 * u, med, t.text2, R);
+        float y = top + hh;
+        if (iceHelp) { help(l + (w - Math.min(w, 600 * dp)) / 2, y, r - (w - Math.min(w, 600 * dp)) / 2, bot); return; }
+
+        List<Core.Contract> cs = Core.contracts(z.toLocalDate());
+        if (!iceSym.equals(cs.get(0).sym) && !iceSym.equals(cs.get(1).sym)) iceSym = cs.get(1).sym;
+        float th = 40 * u;
+        for (int i = 0; i < 2; i++) {
+            float x0 = l + w / 2 * i, x1 = x0 + w / 2;
+            boolean on = cs.get(i).sym.equals(iceSym);
+            box(x0, y, x1, y + th, 0, on ? t.panel : t.bg);
+            box(x0, y + th - 3 * u, x1, y + th, 0, on ? t.accent : t.line);
+            text(cs.get(i).month + " " + cs.get(i).code, x0, y, x1, y + th - 2 * u, 16 * u, bold, on ? t.text : t.muted, C);
+            hit(x0, y, x1, y + th, "sym:" + cs.get(i).sym);
+        }
+        y += th + 6 * u;
+        Flow f = Flow.of(iceSym);
+        float mid = wide ? l + w / 2 : r;
+
+        // özet ve haber düğmesi
+        int n = f.ice.size(), run = 0, strong = 0;
+        boolean old = now - f.at > 90_000;
+        for (Flow.Ice i : f.ice) { if (i.live && !old) run++; if (i.conf > 1) strong++; }
+        String st = FeedService.status(), msg;
+        int mc = t.text;
+        if (!st.isEmpty()) { msg = st; mc = t.warn; }
+        else if (f.rec.isEmpty() || old) { msg = "Kayıt geliyor…"; mc = t.muted; }
+        else if (run > 0) msg = "Şu an " + run + " olası iceberg sürüyor.";
+        else if (n == 0) msg = "Şu an iceberg yok. Robot izliyor.";
+        else if (strong == 0) msg = "Süren iceberg yok. Bugün " + n + " zayıf ihtimal görüldü.";
+        else msg = "Süren iceberg yok. Bugün " + n + " tane görüldü.";
+        boolean say = App.on("iceHaber", true) || App.on("iceArka", false);
+        float bw = 98 * u, m = 12 * u;
+        text(msg, l + m + 2 * u, y, mid - m - bw - 8 * u, y + 30 * u, 14 * u, med, mc, L);
+        box(mid - m - bw, y, mid - m, y + 30 * u, 6 * u, say ? t.bid : t.hover);
+        text(say ? "Haber ver" : "Haber verme", mid - m - bw + 6 * u, y, mid - m - 6 * u, y + 30 * u, 13 * u, med, say ? 0xFFFFFFFF : t.text2, C);
+        hit(mid - m - bw - 6 * u, y - 4 * u, mid, y + 34 * u, "haber");
+        float y0 = y;
+        y += 38 * u;
+
+        // kartlar: dar ekranda alttaki tabloya en az altı satır kalacak kadar
+        float low = wide ? 0 : 296 * u, ch = 178 * u, gap = 8 * u;
+        if (bot - y - low < ch) ch = 98 * u;
+        int fit = Math.max(1, Math.min(wide ? 4 : 2, (int) ((bot - y - low + gap - (n > 1 ? 30 * u : 0)) / (ch + gap))));
+        int pages = Math.max(1, (n + fit - 1) / fit);
+        icePg = Math.max(0, Math.min(pages - 1, icePg));
+        for (int i = icePg * fit; i < Math.min(n, (icePg + 1) * fit); i++, y += ch + gap) card(f.ice.get(i), l + m, y, mid - m, y + ch, ch < 120 * u, old);
+        if (pages > 1) {
+            float px = mid - m - 40 * u, ph = 26 * u;
+            box(px, y, mid - m, y + ph, 5 * u, t.hover);
+            icon("sag", px + 20 * u, y + ph / 2, 5 * u, icePg < pages - 1 ? t.text : t.muted);
+            hit(px, y - 4 * u, mid, y + ph + 4 * u, "sonra");
+            box(px - 126 * u, y, px - 86 * u, y + ph, 5 * u, t.hover);
+            icon("geri", px - 106 * u, y + ph / 2, 5 * u, icePg > 0 ? t.text : t.muted);
+            hit(px - 130 * u, y - 4 * u, px - 82 * u, y + ph + 4 * u, "once");
+            text((icePg + 1) + " / " + pages, px - 84 * u, y, px - 2 * u, y + ph, 12.5f * u, med, t.text2, C);
+            text("Toplam " + n + " iceberg", l + m + 2 * u, y, px - 130 * u, y + ph, 12.5f * u, reg, t.muted, L);
+            y += ph + gap;
+        }
+        if (wide) {
+            box(mid, y0 - 6 * u, mid + Math.max(1, dp), bot, 0, t.line);
+            levels(f, mid + m, y0, r - m, bot);
+        } else {
+            line(y, l, r);
+            levels(f, l + m, y + 6 * u, r - m, bot);
+        }
+    }
+
+    private void card(Flow.Ice i, float l, float y, float r, float b, boolean small, boolean old) {
+        boolean live = i.live && !old;
+        float e = Math.max(1, dp), in = 10 * u;
+        box(l, y, r, b, 8 * u, live && i.conf > 1 ? t.warn : t.line);
+        box(l + e, y + e, r - e, b - e, 7 * u, mix(t.panel, t.bg, 0.45f));
+        hit(l, y, r, b, "p:" + i.price);
+        int col = i.buy ? t.bid : t.ask;
+        if (!live) col = mix(t.panel, col, 0.72f);
+        box(l + in, y + in, l + in + 150 * u, y + in + 34 * u, 6 * u, col);
+        text(i.buy ? "ALICI" : "SATICI", l + in + 9 * u, y + in, l + in + 62 * u, y + in + 34 * u, 12.5f * u, med, 0xFFFFFFFF, L);
+        text(Core.num(i.price, 3), l + in + 62 * u, y + in, l + in + 142 * u, y + in + 34 * u, 19 * u, bold, 0xFFFFFFFF, R);
+        text(Flow.Ice.CONF[i.conf], l + 172 * u, y + in - 1 * u, r - in, y + in + 17 * u, 13.5f * u, med, t.warn, R);
+        text(live ? "sürüyor" : i.lasted(), l + 172 * u, y + in + 17 * u, r - in, y + in + 34 * u, 12.5f * u, med, live ? t.up : t.muted, R);
+        String[] s = i.say();
+        if (small) {
+            text(s[1], l + in, y + 48 * u, r - in, y + 67 * u, 13.5f * u, med, t.text, L);
+            text("Toplam en az", l + in, y + 68 * u, l + 160 * u, y + 92 * u, 13.5f * u, reg, t.muted, L);
+            text(Core.num(i.total, 0) + " lot", l + 160 * u, y + 68 * u, r - in, y + 92 * u, 18 * u, bold, t.warn, R);
+            return;
+        }
+        text(s[0], l + in, y + 49 * u, r - in, y + 67 * u, 13.5f * u, med, t.text, L);
+        text(s[1], l + in, y + 67 * u, r - in, y + 85 * u, 13.5f * u, med, t.text, L);
+        float xl = l + 126 * u, xr = r - in - 58 * u, bh = 21 * u;
+        List<double[]> ps = i.parts;
+        int skip = ps.size() > 7 ? ps.size() - 6 : 0;
+        if (skip > 0) ps = ps.subList(skip, ps.size());
+        double mx = i.clip, sum = 0;
+        for (double[] p : ps) { mx = Math.max(mx, p[1]); sum += p[1]; }
+        float room = xr - xl - (skip > 0 ? 30 * u : 0), k = (float) Math.min(room / sum, 74 * u / mx);
+        text("Ekranda gösterdiği", l + in, y + 92 * u, xl - 6 * u, y + 92 * u + bh, 12.5f * u, med, t.text, L);
+        text("Toplamda koyduğu", l + in, y + 119 * u, xl - 6 * u, y + 119 * u + bh, 12.5f * u, med, t.text, L);
+        part(i.clip, xl, y + 92 * u, (float) (i.clip * k), bh, col);
+        float x = xl;
+        if (skip > 0) { text("+" + skip, x, y + 119 * u, x + 26 * u, y + 119 * u + bh, 12.5f * u, med, t.muted, L); x += 30 * u; }
+        for (double[] p : ps) { part(p[1], x, y + 119 * u, (float) (p[1] * k), bh, col); x += p[1] * k; }
+        text("= " + Core.num(i.total, 0), Math.min(x + 5 * u, xr + 4 * u), y + 117 * u, r - in, y + 121 * u + bh, 17 * u, bold, t.warn, L);
+        line(y + 147 * u, l + in, r - in);
+        text("Kısacası:", l + in, y + 150 * u, l + 74 * u, b - 3 * u, 13.5f * u, bold, t.warn, L);
+        text(s[2], l + 77 * u, y + 150 * u, r - in, b - 3 * u, 13.5f * u, med, t.text, L);
+    }
+
+    private void part(double q, float x, float y, float w, float h, int col) {
+        w = Math.max(2 * u, w - 2 * u);
+        box(x, y, x + w, y + h, 3 * u, col);
+        if (w > 15 * u) text(Core.num(q, 0), x + 2 * u, y, x + w - 2 * u, y + h, 12 * u, bold, 0xFFFFFFFF, C);
+    }
+
+    private void levels(Flow f, float l, float y, float r, float bot) {
+        double q = iceP;
+        if (Double.isNaN(q)) q = f.ice.isEmpty() ? Market.q(iceSym).last : f.ice.get(0).price; // yazılmadıysa iceberg'in, yoksa son işlemin fiyatı
+        Flow.Row row = f.at(q);
+        text("Hangi fiyattan kaç lot geçti?", l + 2 * u, y, r, y + 26 * u, 16 * u, bold, t.text, L);
+        y += 28 * u;
+        float ew = Math.min(118 * u, (r - l) * 0.29f), h = 50 * u;
+        box(l, y, l + ew, y + h, 7 * u, t.accent);
+        float e = 2 * dp;
+        box(l + e, y + e, l + ew - e, y + h - e, 6 * u, "yaz".equals(down) ? t.hover : t.bg);
+        text("Fiyatı yaz", l + 9 * u, y + 4 * u, l + ew - 6 * u, y + 20 * u, 11.5f * u, reg, t.muted, L);
+        text(q > 0 ? Core.num(q, 3) : "dokun", l + 9 * u, y + 20 * u, l + ew - 6 * u, y + 46 * u, 18 * u, bold, t.text, L);
+        hit(l, y, l + ew, y + h, "yaz");
+        String[] n = {"Toplam", "Satış", "Alış", "Yönü belirsiz"};
+        double[] v = {row.sum(), row.v[Flow.SELL], row.v[Flow.BUY], row.v[Flow.UNK]};
+        int[] co = {t.warn, t.ask, t.bid, t.muted};
+        int k = v[3] >= 1 ? 4 : 3;
+        float x0 = l + ew + 6 * u, bw = (r - x0 + 5 * u) / k;
+        for (int i = 0; i < k; i++) {
+            float a = x0 + bw * i, z = a + bw - 5 * u;
+            box(a, y, z, y + h, 0, t.bg);
+            box(a, y, a + 3 * u, y + h, 0, co[i]);
+            text(n[i], a + 8 * u, y + 4 * u, z - 3 * u, y + 20 * u, 11.5f * u, reg, t.muted, L);
+            text(q > 0 ? Core.num(v[i], 0) : "—", a + 8 * u, y + 20 * u, z - 3 * u, y + 46 * u, 17 * u, bold, t.text, L);
+        }
+        y += h + 3 * u;
+        if (q > 0) text(Flow.say(row), l + 2 * u, y, r, y + 22 * u, 13.5f * u, med, t.warn, L);
+        y += 24 * u;
+        // çubuklar
+        float xt = l + 128 * u, xb = xt + 10 * u;
+        text("Fiyat", l + 2 * u, y, l + 60 * u, y + 18 * u, 11.5f * u, reg, t.muted, L);
+        text("Toplam", l + 60 * u, y, xt, y + 18 * u, 11.5f * u, reg, t.muted, R);
+        float x = xb;
+        String[] kn = {"satış", "alış", "belirsiz"};
+        int[] kc = {t.ask, t.bid, mix(t.panel, t.muted, 0.5f)};
+        for (int i = 0; i < 3; i++) {
+            box(x, y + 5 * u, x + 8 * u, y + 13 * u, 1 * u, kc[i]);
+            float tw = width(kn[i], reg, 11.5f * u);
+            text(kn[i], x + 11 * u, y, x + 12 * u + tw, y + 18 * u, 11.5f * u, reg, t.text2, L);
+            x += tw + 20 * u;
+        }
+        String src = !f.bars.isEmpty() ? "09:30’dan beri, yaklaşık" : f.rec.isEmpty() ? "" : hm(f.rec.get(0)[0]) + " sonrası, yaklaşık";
+        if (r - x > 70 * u) text(src, x, y, r, y + 18 * u, 11.5f * u, reg, t.muted, R);
+        y += 20 * u;
+        float rh = 25 * u;
+        List<Flow.Row> rows = f.top(Math.min(24, (int) ((bot - y - 4 * u) / rh)));
+        if (rows.isEmpty()) { text("İşlemler geliyor…", l, y, r, y + rh, 13 * u, reg, t.muted, L); return; }
+        rh = Math.min(32 * u, (bot - y - 4 * u) / rows.size());
+        double mx = 1;
+        for (Flow.Row a : rows) mx = Math.max(mx, a.sum());
+        for (Flow.Row a : rows) {
+            if (Flow.key(a.price) == Flow.key(q)) box(l - 6 * u, y, r + 6 * u, y + rh, 4 * u, t.hover);
+            hit(l, y, r, y + rh, "p:" + a.price);
+            text(Core.num(a.price, 3), l + 2 * u, y, l + 66 * u, y + rh, 14.5f * u, bold, t.text, L);
+            text(Core.num(a.sum(), 0), l + 66 * u, y, xt, y + rh, 14 * u, med, t.text2, R);
+            float xx = xb;
+            for (int i = 0; i < 3; i++) {
+                float s = (float) ((r - xb) * a.v[i] / mx);
+                if (s < 0.5f) continue;
+                box(xx, y + rh * 0.24f, xx + Math.max(dp, s - dp), y + rh * 0.76f, 0, kc[i]);
+                xx += s;
+            }
+            y += rh;
+        }
+    }
+
+    private static String hm(double ms) { return String.format("%02d:%02d", (int) (ms / 3_600_000), (int) (ms / 60_000) % 60); }
+
+    private static final String[][] HELP = {
+            {"h", "Iceberg nedir?"},
+            {"m", "1.  Büyük bir alıcı ya da satıcı vardır."}, {"m", "2.  Hepsini göstermez, tahtaya az bir parça koyar."}, {"m", "3.  O parça biter."}, {"m", "4.  Aynı fiyata aynısını yeniden koyar. Robot bunu arar."},
+            {"h", "Satış mı, alış mı?"},
+            {"b", "Satış: satan bastı"}, {"t", "Satan beklemedi, alışta duran emre sattı."}, {"b", "Alış: alan bastı"}, {"t", "Alan beklemedi, satışta duran emirden aldı."}, {"b", "Yönü belirsiz"}, {"t", "İşlem geçti ama kimin bastığı kayıttan anlaşılmıyor."},
+            {"h", "Ne kadar emin?"},
+            {"b", "Çok olası"}, {"t", "Aynı parça en az üç kez, bittikçe yeniden kondu."}, {"b", "Zayıf ihtimal"}, {"t", "Az tekrar var; ayrı emirler de olabilir."},
+            {"h", "Nerede yanılabilir?"},
+            {"t", "Yalnız en iyi alış ve satışı izler. Piyasa yapıcı da aynı izi bırakabilir. Toplam, görülen kadarıdır; gizli kalan bilinemez."}, {"t", "Telefonda lotlar yaklaşıktır."}};
+
+    private void help(float l, float top, float r, float bot) {
+        float k = 1.25f;
+        while (k > 0.45f && helpAt(l, top, r, k, false) > bot - 8 * dp) k -= 0.03f;
+        helpAt(l, top, r, k, true);
+    }
+
+    private float helpAt(float l, float y, float r, float k, boolean draw) {
+        l += 16 * dp;
+        r -= 16 * dp;
+        for (String[] s : HELP) {
+            char a = s[0].charAt(0);
+            float px = (a == 'h' ? 17 : 14.5f) * k * dp, h = (a == 'h' ? 27 : a == 'm' ? 23 : 20.5f) * k * dp;
+            Typeface f = a == 'h' || a == 'b' ? bold : a == 'm' ? med : reg;
+            int col = a == 'h' ? t.accent : a == 't' ? t.text2 : t.text;
+            if (a == 'h') y += 9 * k * dp;
+            else if (a == 'b') y += 3 * k * dp;
+            String cur = "";
+            for (String w : s[1].split(" ")) {
+                String q = cur.isEmpty() ? w : cur + " " + w;
+                if (width(q, f, px) > r - l) {
+                    if (draw) text(cur, l, y, r, y + h, px, f, col, L);
+                    y += h;
+                    q = w;
+                }
+                cur = q;
+            }
+            if (draw) text(cur, l, y, r, y + h, px, f, col, L);
+            y += h;
+        }
+        return y;
     }
 
     // ---- küçük pencere
@@ -507,6 +773,25 @@ final class Painter {
                 c.drawLine(x - u, y - u * 0.2f, x + u, y - u * 0.2f, p);
                 c.drawLine(x - u * 0.5f, y - u * 1.15f, x - u * 0.5f, y - u * 0.6f, p);
                 c.drawLine(x + u * 0.5f, y - u * 1.15f, x + u * 0.5f, y - u * 0.6f, p);
+                break;
+            case "ice":
+                path.rewind();
+                path.moveTo(x - u * 0.55f, y - u * 0.15f);
+                path.lineTo(x, y - u * 1.05f);
+                path.lineTo(x + u * 0.55f, y - u * 0.15f);
+                c.drawPath(path, p);
+                c.drawLine(x - u * 1.25f, y - u * 0.15f, x + u * 1.25f, y - u * 0.15f, p);
+                path.rewind();
+                path.moveTo(x - u * 0.95f, y - u * 0.15f);
+                path.lineTo(x - u * 0.35f, y + u);
+                path.lineTo(x + u * 0.4f, y + u);
+                path.lineTo(x + u * 0.95f, y - u * 0.15f);
+                c.drawPath(path, p);
+                break;
+            case "geri": case "sag":
+                float k1 = k.equals("geri") ? 1 : -1;
+                c.drawLine(x + k1 * u * 0.5f, y - u, x - k1 * u * 0.5f, y, p);
+                c.drawLine(x - k1 * u * 0.5f, y, x + k1 * u * 0.5f, y + u, p);
                 break;
             case "bos":
                 c.drawLine(x - u, y - u * 0.8f, x + u, y - u * 0.8f, p);
