@@ -1,0 +1,90 @@
+Performing Streamed Install
+Success
+Starting: Intent { cmp=com.eray.fxyield.deneme/com.eray.fxyield.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.eray.fxyield.deneme/com.eray.fxyield.MainActivity
+TotalTime: 2334
+WaitTime: 2337
+Complete
+cekildi 01_ilk_acilis
+cekildi 02_kapak
+cekildi 50_liste
+cekildi 51_kolonlar
+cekildi 52_sadece_faiz
+cekildi 53_faiz_ve_tahta
+cekildi 54_sadece_fiyat
+cekildi 55_butun_kolonlar
+cekildi 56_katlanir_kapak_butun
+cekildi 59_butun_tahta
+cekildi 57_katlanir_kapak
+cekildi 58_katlanir_tahta
+cekildi 60_ocak4
+cekildi 61_ocak4_tahta
+cekildi 62_ocak4_ice
+cekildi 63_ocak4_liste
+cekildi 64_ocak4_alarm
+cekildi 30_ice_kapak
+cekildi 31_ice_buyuk_yazi
+cekildi 03_kapak_buyuk_yazi
+cekildi 04_acik
+cekildi 32_ice_acik
+cekildi 33_yardim_acik
+cekildi 34_ice_acik_yatay
+cekildi 05_acik_yatay
+cekildi 35_ice_kapak_yatay
+cekildi 06_kapak_yatay
+cekildi 36_ice_kisa
+cekildi 07_kisa_telefon
+cekildi 37_yardim_kapak
+cekildi 38_fiyat_yaz
+cekildi 39_fiyat_yazildi
+cekildi 40_ice_beyaz
+cekildi 41_ice_aralik
+cekildi 42_geri_ana_ekran
+cekildi 08_tema1
+cekildi 08_tema2
+cekildi 08_tema3
+cekildi 09_bos_kademe
+cekildi 10_alarm
+onerilen 30.71
+cekildi 23_alarm_klavye
+cekildi 24_alarm_islem
+cekildi 25_alarm_surerse
+cekildi 26_alarm_iceberg
+cekildi 27_alarm_liste
+cekildi 28_alarm_kisa
+cekildi 29_islem_bildirimleri
+      1                 android.text=String (500 lot gösteriyor, toplamı en az 3,000)
+      1                 android.text=String (Aralık %— / —   Ocak %30.66 / 30.49   Şubat %29.80 / 29.85   Mart %29.57 / 29.63   Nisan %29.10 / 29.17)
+      1                 android.text=String (Bugün toplam 0 lot: satış 0, alış 0)
+      1                 android.text=String (Bugün toplam 1,435 lot: satış 1,435, alış 0)
+      1                 android.text=String (Bugün toplam 475 lot: satış 475, alış 0)
+      1                 android.text=String (Keyboard layout set to English (US). Tap to change.)
+      1                 android.text=String (Ocak 52.939’dan 110 lot geçti. Bugün toplam 1,435 lot: satış 1,435, alış 0
+      1                 android.text=String (Ocak 52.939’dan 110 lot geçti. Bugün toplam 1,965 lot: satış 1,965, alış 0
+      1                 android.text=String (Ocak 52.939’dan 110 lot geçti. Bugün toplam 905 lot: satış 905, alış 0
+      1                 android.text=String (Performance is impacted. To disable, check bootloader.)
+cekildi 11_vkg
+cekildi 12_ayar
+cekildi 13_izinsiz_pip
+cekildi 14_yuzen
+cekildi 15_tasindi
+cekildi 16_baska_uygulama_ustunde
+cekildi 17_acik_ekranda_yuzen
+cekildi 18_alarm_caldi
+1
+cekildi 19_bildirim
+gorev 10
+cekildi 20_silinince_yuzen
+  * ServiceRecord{1f03768 u0 com.eray.fxyield.deneme/com.eray.fxyield.FeedService c:com.eray.fxyield.deneme}
+    isForeground=true foregroundId=1 types=0x40000000 foregroundNoti=Notification(channel=canli shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0xff2fafec groupKey=canli actions=2 vis=PUBLIC)
+ekran kapali: once 0 sonra 2
+Added: com.eray.fxyield.deneme
+Now forced in to deep idle mode
+ekran derin: once 2 sonra 4
+cekildi 21_sinir
+cekildi 22_sinir_sonrasi
+dakikada sorgu [(29978305, 2), (29978306, 24), (29978307, 22), (29978308, 25), (29978309, 26), (29978310, 26), (29978311, 26), (29978312, 26), (29978313, 22), (29978314, 11), (29978315, 9), (29978316, 3), (29978317, 16)]
+Counter({('marketSnapshot', ''): 116, ('marketDepth', 'F_USDTRY0127'): 84, ('marketDepth', 'F_USDTRY1226'): 23, ('derivativeAnalysis', ''): 8, ('historicalData', 'F_USDTRY0127'): 3, ('historicalData', 'F_USDTRY1226'): 3, ('historicalData', 'USDTRY'): 1})
+cokme satiri: 0

@@ -1,0 +1,2 @@
+dakikada sorgu [(29978305, 2), (29978306, 24), (29978307, 22), (29978308, 25), (29978309, 26), (29978310, 26), (29978311, 26), (29978312, 26), (29978313, 22), (29978314, 11), (29978315, 9), (29978316, 3), (29978317, 16)]
+Counter({('marketSnapshot', ''): 116, ('marketDepth', 'F_USDTRY0127'): 84, ('marketDepth', 'F_USDTRY1226'): 23, ('derivativeAnalysis', ''): 8, ('historicalData', 'F_USDTRY0127'): 3, ('historicalData', 'F_USDTRY1226'): 3, ('historicalData', 'USDTRY'): 1})
