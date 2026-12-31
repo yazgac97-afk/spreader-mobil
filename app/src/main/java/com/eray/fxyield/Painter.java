@@ -269,7 +269,8 @@ final class Painter {
             return;
         }
         if (view == 1) {
-            float lh = Math.min(area * 0.46f, (cs.size() * (wide ? 36 : 32) + 22) * dp * Math.max(0.8f, k));
+            boolean many = (columns() - 1) * 52 * dp > (r - l - 2 * g) * 0.8f;
+            float lh = Math.min(area * (many ? 0.55f : 0.46f), (cs.size() * (many ? 50 : wide ? 36 : 32) + (many ? 40 : 22)) * dp * Math.max(0.8f, k));
             y = list(cs, l + g, y, r - g, y + lh, 58 * dp, wide ? "" : sel) + g;
         }
         if (!two || view == 1 && !wide) {
@@ -291,6 +292,12 @@ final class Painter {
 
     private static final String[][] HEAD = {{"fiyat", "Fiyat alış", "Fiyat satış"}, {"faiz", "Faiz alış", "Faiz satış"}, {"son", "Son"}, {"degisim", "Değişim"}, {"puan", "Puan alış", "Puan satış"}, {"vkg", "VKG"}, {"hacim", "Hacim"}, {"ap", "Açık poz."}};
 
+    private static int columns() {
+        int n = 0;
+        for (String[] h : HEAD) if (App.col(h[0])) n += h.length - 1;
+        return n;
+    }
+
     private String cell(String key, int side, Core.Contract k, Market.Quote q, Market.Quote s) {
         double f = side == 0 ? q.bid : q.ask, sp = side == 0 ? s.bid : s.ask;
         switch (key) {
@@ -309,43 +316,60 @@ final class Painter {
     private float list(List<Core.Contract> cs, float l, float y, float r, float bot, float most, String sel) {
         boolean live = Market.live(now);
         Market.Quote s = Market.q(Core.SPOT);
-        List<String[]> hs = new ArrayList<>();
-        float all = 0;
-        for (String[] h : HEAD) if (App.col(h[0])) { hs.add(h); all += h.length - 1; }
-        float hh = Math.min(20 * dp, (bot - y) * 0.13f), rh = Math.min(most, (bot - y - hh) / cs.size());
+        // çok kolon seçilince yazı küçülmesin diye her vade iki satıra bölünür: üstte fiyat ve faiz, altta kalanlar
+        boolean split = (columns() - 1) * 52 * dp > (r - l) * 0.8f;
+        List<List<String[]>> tiers = new ArrayList<>();
+        tiers.add(new ArrayList<>());
+        for (int i = 0; i < HEAD.length; i++) {
+            if (split && i == 2 && !tiers.get(0).isEmpty()) tiers.add(new ArrayList<>());
+            if (App.col(HEAD[i][0])) tiers.get(tiers.size() - 1).add(HEAD[i]);
+        }
+        int nt = tiers.size();
+        float h1 = Math.min(20 * dp, (bot - y) * 0.13f / nt), hh = h1 * nt, rh = Math.min(most * (nt > 1 ? 1.5f : 1), (bot - y - hh) / cs.size());
         bot = y + hh + rh * cs.size();
         box(l, y, r, bot, 8 * dp, t.panel);
-        float in = 2.5f * dp, nw = Math.min((r - l) * 0.2f, 120 * dp), cw = (r - l - nw - in) / all, f = Math.min(rh * 0.46f, 21 * dp);
-        // bütün hücreler aynı boyda yazılsın: en geniş yazı kolona sığana kadar küçült
-        float mx = 0, mh = 0, mn = 0;
-        for (Core.Contract k : cs) {
-            mn = Math.max(mn, width(k.month, bold, f * 1.04f));
-            for (String[] h : hs) for (int i = 1; i < h.length; i++) mx = Math.max(mx, width(cell(h[0], i - 1, k, Market.q(k.sym), s), med, f));
-        }
-        for (String[] h : hs) for (int i = 1; i < h.length; i++) mh = Math.max(mh, width(h[i], reg, hh * 0.62f));
-        f *= Math.min(1, Math.min((cw - 8 * dp) / Math.max(1, mx), (nw - 12 * dp) / mn));
-        float hf = hh * 0.62f * Math.min(1, (cw - 2 * dp) / Math.max(1, mh));
-        float x = l + nw;
-        text("Vade", l + 9 * dp, y, x, y + hh, hf, reg, t.muted, L);
-        for (String[] h : hs) for (int i = 1; i < h.length; i++, x += cw) text(h[i], x, y, x + cw, y + hh, hf, reg, t.muted, C);
+        float in = 2.5f * dp, nw = Math.min((r - l) * 0.2f, 120 * dp), sub = rh / nt, mn = 0, fn = Math.min(sub * 0.48f, 21 * dp);
+        for (Core.Contract k : cs) mn = Math.max(mn, width(k.month, bold, fn));
+        fn *= Math.min(1, (nw - 12 * dp) / mn);
+        float y0 = y;
         y += hh;
         for (Core.Contract k : cs) {
-            Market.Quote q = Market.q(k.sym);
             boolean bd = Core.board(k.sym);
             String act = bd ? "tahta:" + k.sym : "vkg";
             if (act.equals(down) && bd) box(l, y, r, y + rh, 0, t.hover);
             line(y, l, r);
             if (k.sym.equals(sel)) box(l, y + rh * 0.18f, l + 3 * dp, y + rh * 0.82f, 0, t.accent);
-            text(k.month, l + 9 * dp, y, l + nw - 2 * dp, y + rh, f * 1.04f, bold, k.sym.equals(sel) ? t.accent : t.text, L);
-            x = l + nw;
-            for (String[] h : hs) for (int i = 1; i < h.length; i++, x += cw) {
-                String v = cell(h[0], i - 1, k, q, s);
-                boolean yl = h[0].equals("faiz");
-                if (yl || h[0].equals("fiyat")) pill(v, x + in / 2, y + in, x + cw - in / 2, y + rh - in, f, i == 2, live && !v.equals("—"), yl ? 0 : i == 1 ? q.bidChg : q.askChg);
-                else text(v, x + 2 * dp, y, x + cw - 2 * dp, y + rh, f, med, h[0].equals("degisim") ? q.pct > 0 ? t.up : q.pct < 0 ? t.down : t.text2 : h[0].equals("puan") ? i == 1 ? t.bidT : t.askT : h[0].equals("vkg") && App.manual(k) ? t.warn : t.text, C);
-            }
+            text(k.month, l + 9 * dp, y, l + nw - 2 * dp, y + rh, fn, bold, k.sym.equals(sel) ? t.accent : t.text, L);
             hit(l, y, r, y + rh, act);
             y += rh;
+        }
+        for (int j = 0; j < nt; j++) {
+            List<String[]> hs = tiers.get(j);
+            int all = 0;
+            for (String[] h : hs) all += h.length - 1;
+            // aynı satırdaki bütün hücreler aynı boyda: en geniş yazı kolona sığana kadar küçült
+            float cw = (r - l - nw - in) / all, f = Math.min(sub * 0.46f, 21 * dp), mx = 1, mh = 1, hf = h1 * 0.62f;
+            for (String[] h : hs) for (int i = 1; i < h.length; i++) {
+                mh = Math.max(mh, width(h[i], reg, hf));
+                for (Core.Contract k : cs) mx = Math.max(mx, width(cell(h[0], i - 1, k, Market.q(k.sym), s), med, f));
+            }
+            f *= Math.min(1, (cw - (j == 0 ? 8 : 5) * dp) / mx);
+            hf *= Math.min(1, (cw - 2 * dp) / mh);
+            float x = l + nw, hy = y0 + j * h1;
+            if (j == 0) text("Vade", l + 9 * dp, hy, x, hy + hh, hf, reg, t.muted, L);
+            for (String[] h : hs) for (int i = 1; i < h.length; i++, x += cw) text(h[i], x, hy, x + cw, hy + h1, hf, reg, t.muted, C);
+            y = y0 + hh + j * sub;
+            for (Core.Contract k : cs) {
+                Market.Quote q = Market.q(k.sym);
+                x = l + nw;
+                for (String[] h : hs) for (int i = 1; i < h.length; i++, x += cw) {
+                    String v = cell(h[0], i - 1, k, q, s);
+                    boolean yl = h[0].equals("faiz");
+                    if (yl || h[0].equals("fiyat")) pill(v, x + in / 2, y + in, x + cw - in / 2, y + sub - in, f, i == 2, live && !v.equals("—"), yl ? 0 : i == 1 ? q.bidChg : q.askChg);
+                    else text(v, x + 2 * dp, y, x + cw - 2 * dp, y + sub, f, med, h[0].equals("degisim") ? q.pct > 0 ? t.up : q.pct < 0 ? t.down : t.text2 : h[0].equals("puan") ? i == 1 ? t.bidT : t.askT : h[0].equals("vkg") && App.manual(k) ? t.warn : t.text, C);
+                }
+                y += rh;
+            }
         }
         return bot;
     }

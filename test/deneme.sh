@@ -25,7 +25,7 @@ go --es anahtar sk_live_test; sleep 45; shot 02_kapak
 go --es panel gor:0; sleep 4; shot 50_liste; go --es panel kolon; sleep 2; shot 51_kolonlar; tap "Sadece faiz"; adb shell input keyevent BACK; sleep 3; shot 52_sadece_faiz
 go --es panel gor:1; sleep 5; shot 53_faiz_ve_tahta; go --es panel kolon; sleep 1; tap "Sadece fiyat"; adb shell input keyevent BACK; sleep 2; go --es panel gor:0; sleep 2; shot 54_sadece_fiyat
 go --es panel kolon; sleep 1; tap "İkisi de"; for x in "Son fiyat" "Günlük değişim" "Puan (alış \/ satış)" "VKG" "Hacim" "Açık pozisyon"; do tapin "$x"; done; adb shell input keyevent BACK; sleep 2; shot 55_butun_kolonlar
-size 1248x1972 420; sleep 4; shot 56_katlanir_kapak_butun; go --es panel kolon; sleep 1; tap "İkisi de"; adb shell input keyevent BACK; go --es panel gor:1; sleep 5; shot 57_katlanir_kapak; go --es panel gor:2; sleep 5; shot 58_katlanir_tahta; go --es panel gor:1
+size 1248x1972 420; sleep 4; shot 56_katlanir_kapak_butun; go --es panel gor:1; sleep 4; shot 59_butun_tahta; go --es panel kolon; sleep 1; tap "İkisi de"; adb shell input keyevent BACK; go --es panel gor:1; sleep 5; shot 57_katlanir_kapak; go --es panel gor:2; sleep 5; shot 58_katlanir_tahta; go --es panel gor:1
 size 1080x2520 420
 go --ei gun 4; sleep 25; shot 60_ocak4; go --es panel gor:2; sleep 4; shot 61_ocak4_tahta; go --es panel ice; sleep 3; shot 62_ocak4_ice; go --es panel icekapat; go --es panel gor:0; sleep 2; shot 63_ocak4_liste; go --es panel alarm; sleep 2; shot 64_ocak4_alarm; adb shell input keyevent BACK; go --es panel gor:1; go --ei gun 0; sleep 6
 go --es panel ice; sleep 3; shot 30_ice_kapak
