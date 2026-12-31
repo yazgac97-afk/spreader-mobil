@@ -71,7 +71,7 @@ public class App extends Application {
             int n = 0;
             List<Core.Contract> cs = Core.contracts(Core.now().toLocalDate());
             for (Core.Alarm x : alarms) // vadesi dolan kontratın alarmı servisi boşuna açık tutmasın
-                if (x.active() && (x.sym.equals(Core.SPOT) || x.sym.equals(cs.get(0).sym) || x.sym.equals(cs.get(1).sym))) n++;
+                if (x.active() && (x.sym.equals(Core.SPOT) || (x.flow() ? Core.board(x.sym) : cs.stream().anyMatch(k -> k.sym.equals(x.sym))))) n++;
             return n + (on("iceArka", false) ? 1 : 0);
         }
     }
@@ -79,12 +79,26 @@ public class App extends Application {
     /** İşlem kaydı uygulama kapalıyken de gerekiyor mu? */
     static boolean flowAlarms() {
         synchronized (Market.class) {
-            for (Core.Alarm x : alarms) if (x.flow() && x.active()) return true;
+            for (Core.Alarm x : alarms) if (x.flow() && x.active() && Core.board(x.sym)) return true;
             return on("iceArka", false);
         }
     }
 
     static boolean on(String k, boolean def) { return sp.getBoolean(k, def); }
+
+    // ---- ana ekran: 0 yalnız liste, 1 liste ve tahta, 2 yalnız tahta
+
+    static int view() { return sp.getInt("gorunum", 1); }
+
+    /** Listede görünen kolonlar; hepsi kapatılırsa faiz kalır. */
+    static boolean col(String k) {
+        if (!k.equals("faiz")) return on("k_" + k, k.equals("fiyat"));
+        if (on("k_faiz", true)) return true;
+        for (String[] c : COLS) if (!c[0].equals("faiz") && col(c[0])) return false;
+        return true;
+    }
+
+    static final String[][] COLS = {{"fiyat", "Fiyat (alış / satış)"}, {"faiz", "Faiz (alış / satış)"}, {"son", "Son fiyat"}, {"degisim", "Günlük değişim"}, {"puan", "Puan (alış / satış)"}, {"vkg", "VKG"}, {"hacim", "Hacim"}, {"ap", "Açık pozisyon"}};
 
     static void set(String k, boolean v) { sp.edit().putBoolean(k, v).apply(); }
 

@@ -7,6 +7,9 @@ go(){ adb shell am start -W -n $P/com.eray.fxyield.MainActivity --es deneme 1 "$
 size(){ adb shell wm size $1; adb shell wm density $2; sleep 3; }
 logs(){ adb logcat -d > $O/logcat.txt; adb logcat -d -b crash > $O/crash.txt; }
 trap logs EXIT
+# alarmları elle kur
+tap(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null; B=$(adb shell cat /sdcard/u.xml | grep -o "text=\"$1\"[^>]*bounds=\"[^\"]*\"" | tail -1 | grep -o '\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr '\n' ','); IFS=, read a b c d <<< "$B"; [ -n "$a" ] && adb shell input tap $(((a+c)/2)) $(((b+d)/2)) || echo "bulunamadi: $1"; sleep 1; }
+tapin(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null; B=$(adb shell cat /sdcard/u.xml | grep -o "text=\"[^\"]*$1\"[^>]*bounds=\"[^\"]*\"" | tail -1 | grep -o "\[[0-9]*,[0-9]*\]" | tr -d "[]" | tr "\n" ","); IFS=, read a b c d <<< "$B"; [ -n "$a" ] && adb shell input tap $(((a+c)/2)) $(((b+d)/2)) || echo "bulunamadi: $1"; sleep 1; }
 adb logcat -c
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell settings put system accelerometer_rotation 0
@@ -19,6 +22,12 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell input keyevent BACK
 adb shell am force-stop $P
 go --es anahtar sk_live_test; sleep 45; shot 02_kapak
+go --es panel gor:0; sleep 4; shot 50_liste; go --es panel kolon; sleep 2; shot 51_kolonlar; tap "Sadece faiz"; adb shell input keyevent BACK; sleep 3; shot 52_sadece_faiz
+go --es panel gor:1; sleep 5; shot 53_faiz_ve_tahta; go --es panel kolon; sleep 1; tap "Sadece fiyat"; adb shell input keyevent BACK; sleep 2; go --es panel gor:0; sleep 2; shot 54_sadece_fiyat
+go --es panel kolon; sleep 1; tap "İkisi de"; for x in "Son fiyat" "Günlük değişim" "Puan (alış \/ satış)" "VKG" "Hacim" "Açık pozisyon"; do tapin "$x"; done; adb shell input keyevent BACK; sleep 2; shot 55_butun_kolonlar
+size 1248x1972 420; sleep 4; shot 56_katlanir_kapak_butun; go --es panel kolon; sleep 1; tap "İkisi de"; adb shell input keyevent BACK; go --es panel gor:1; sleep 5; shot 57_katlanir_kapak; go --es panel gor:2; sleep 5; shot 58_katlanir_tahta; go --es panel gor:1
+size 1080x2520 420
+go --ei gun 4; sleep 25; shot 60_ocak4; go --es panel gor:2; sleep 4; shot 61_ocak4_tahta; go --es panel ice; sleep 3; shot 62_ocak4_ice; go --es panel icekapat; go --es panel gor:0; sleep 2; shot 63_ocak4_liste; go --es panel alarm; sleep 2; shot 64_ocak4_alarm; adb shell input keyevent BACK; go --es panel gor:1; go --ei gun 0; sleep 6
 go --es panel ice; sleep 3; shot 30_ice_kapak
 size 1080x2520 540; sleep 4; shot 31_ice_buyuk_yazi; go --es panel icekapat; sleep 2; shot 03_kapak_buyuk_yazi
 size 1968x2184 420; sleep 4; shot 04_acik; go --es panel ice; sleep 2; shot 32_ice_acik; go --es panel yardim; sleep 2; shot 33_yardim_acik; go --es panel yardim; sleep 1
@@ -34,8 +43,6 @@ adb shell input keyevent BACK; sleep 1; shot 42_geri_ana_ekran
 for i in 1 2 3; do go --ei tema $i; sleep 3; shot 08_tema$i; done
 go --ei tema 0 --es panel bos; sleep 5; shot 09_bos_kademe
 go --es panel alarm; sleep 3; shot 10_alarm; adb shell input keyevent BACK
-# alarmları elle kur
-tap(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null; B=$(adb shell cat /sdcard/u.xml | grep -o "text=\"$1\"[^>]*bounds=\"[^\"]*\"" | tail -1 | grep -o '\[[0-9]*,[0-9]*\]' | tr -d '[]' | tr '\n' ','); IFS=, read a b c d <<< "$B"; [ -n "$a" ] && adb shell input tap $(((a+c)/2)) $(((b+d)/2)) || echo "bulunamadi: $1"; sleep 1; }
 go --es panel alarm; sleep 2
 tap "Faiz bir seviyeye gelince"; V=$(adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -o 'text="[0-9][0-9.]*" [^>]*EditText' | head -1 | cut -d'"' -f2); echo "onerilen $V"
 tap "$V"; sleep 2; adb shell input keycombination 113 29; adb shell input text 35; sleep 1; shot 23_alarm_klavye

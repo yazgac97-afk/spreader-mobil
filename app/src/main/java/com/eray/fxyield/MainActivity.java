@@ -19,6 +19,8 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 
+import java.util.List;
+
 public class MainActivity extends Activity {
     private Screen v;
     private Panels panel;
@@ -67,7 +69,8 @@ public class MainActivity extends Activity {
         }
         if (i.hasExtra("akis")) synchronized (Market.class) { // Ocak'ın alışından geçen işlem ve süren satış
             App.alarms.clear();
-            String s = Core.contracts(Core.now().toLocalDate()).get(1).sym;
+            List<Core.Contract> cs = Core.boards(Core.now().toLocalDate());
+            String s = cs.get(cs.size() - 1).sym;
             for (int k = 0; k < 2; k++) {
                 Core.Alarm x = new Core.Alarm();
                 x.sym = s; x.kind = Core.PRINT + k; x.v = Market.q(s).bid; x.lot = k == 0 ? 20 : 300; x.rep = true;
@@ -76,6 +79,7 @@ public class MainActivity extends Activity {
             }
             App.saveAlarms();
         }
+        if (i.hasExtra("gun")) Core.shift = i.getIntExtra("gun", 0);
         String p = i.getStringExtra("panel");
         if (p != null) v.postDelayed(() -> act(p), 400);
     }
@@ -131,7 +135,7 @@ public class MainActivity extends Activity {
 
     private void pip() {
         if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return;
-        try { enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(new Rational(22, 10)).build()); } catch (RuntimeException ignored) { }
+        try { enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(new Rational(22, 14)).build()); } catch (RuntimeException ignored) { }
     }
 
     /** Anahtar kabul edildi: ilk kurulumda gereken izinler sırayla istenir. */
@@ -157,7 +161,13 @@ public class MainActivity extends Activity {
         panel = null;
         if (a.startsWith("ice:") || a.startsWith("sym:")) { ice = true; Painter.iceSym = a.substring(4); Painter.iceP = Double.NaN; Painter.icePg = 0; }
         if (a.startsWith("p:")) Painter.iceP = Double.parseDouble(a.substring(2));
+        if (a.startsWith("gor:")) App.sp.edit().putInt("gorunum", Integer.parseInt(a.substring(4))).apply();
+        if (a.startsWith("tahta:")) {
+            App.sp.edit().putString("tahta", a.substring(6)).apply();
+            if (App.view() == 0) App.sp.edit().putInt("gorunum", 1).apply();
+        }
         switch (a) {
+            case "kolon": (panel = new Panels(this)).columns(); break;
             case "ice": ice = true; Painter.iceHelp = false; break;
             case "icekapat": if (Painter.iceHelp) Painter.iceHelp = false; else ice = false; break;
             case "yardim": Painter.iceHelp = !Painter.iceHelp; break;

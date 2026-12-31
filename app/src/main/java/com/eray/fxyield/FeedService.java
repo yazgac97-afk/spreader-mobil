@@ -39,6 +39,7 @@ public class FeedService extends Service {
     static volatile String error = "";
     static volatile long limitUntil;
     static volatile int limitHits;
+    static volatile String books = "";        // ekranda tahtası açık vadeler
     static final List<Runnable> watchers = new ArrayList<>(); // ana iş parçacığında
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -161,7 +162,7 @@ public class FeedService extends Service {
         int m = now.getHour() * 60 + now.getMinute();
         boolean day = Core.biz(now.toLocalDate()) && m >= 9 * 60 + 20 && m <= 18 * 60 + 20;
         long k = day ? 1 : 3;
-        List<Core.Contract> cs = Core.contracts(now.toLocalDate());
+        List<Core.Contract> cs = Core.contracts(now.toLocalDate()), bs = Core.boards(now.toLocalDate());
         List<Job> o = new ArrayList<>();
         boolean full = visible && screen;
         o.add(new Job("fiyat", (full ? 4000 : screen ? 3000 : 10_000) * k, c -> {
@@ -170,14 +171,12 @@ public class FeedService extends Service {
             Market.prices(c.call("marketSnapshot", Market.args("action", "price", "symbols", a, "includeDetails", true)), System.currentTimeMillis(), Core.now());
         }));
         boolean flow = App.flowAlarms() || (screen && App.on("iceHaber", true));
-        for (Core.Contract x : cs) { // işlem kaydı ve iceberg robotu; tahta açıkken derinlik isteğinin içinde gelir
-            if (!full && flow) o.add(new Job("derinlik " + x.sym, 45_000 * k, c -> depth(c, x.sym)));
-            if (full || flow) o.add(new Job("dakika " + x.sym, (full ? 180_000 : 300_000) * k, c -> bars(c, x.sym)));
+        for (Core.Contract x : bs) { // işlem kaydı ve iceberg robotu; tahta açıkken derinlik isteğinin içinde gelir
+            boolean see = full && books.contains(x.sym);
+            if (see || flow) o.add(new Job("derinlik " + x.sym, (see ? 4000 : 45_000) * k, c -> depth(c, x.sym)));
+            if (see || flow) o.add(new Job("dakika " + x.sym, (full ? 180_000 : 300_000) * k, c -> bars(c, x.sym)));
         }
         if (!full) return o; // yüzen pencere ve alarm için fiyatlar yeter, sorgu hakkı boşa gitmesin
-        for (Core.Contract x : cs) {
-            o.add(new Job("derinlik " + x.sym, 4000 * k, c -> depth(c, x.sym)));
-        }
         o.add(new Job("ap", 60_000 * k, c -> Market.openInterest(c.call("derivativeAnalysis",
                 Market.args("mode", "ranker", "type", "future", "analysisType", "volume", "assetType", "X", "period", "today", "top", 25)))));
         o.add(new Job("grafik", 3_600_000, c -> bars(c, Core.SPOT)));
@@ -307,7 +306,7 @@ public class FeedService extends Service {
                 l.add(a + "  (şu an " + Core.num(v, a.dec()) + ")");
             }
             if (Core.open(now) && (App.on("iceHaber", true) || App.on("iceArka", false)))
-                for (Core.Contract k : Core.contracts(now.toLocalDate())) {
+                for (Core.Contract k : Core.boards(now.toLocalDate())) {
                     Flow f = Flow.of(k.sym);
                     if (t - f.at > 90_000) continue;
                     for (Flow.Ice i : f.ice)
@@ -359,7 +358,7 @@ public class FeedService extends Service {
     // ---- bildirim: kapalıyken de faizler görünür
 
     private Notification note() {
-        StringBuilder b = new StringBuilder();
+        StringBuilder b = new StringBuilder(), big = new StringBuilder();
         String spot = "—";
         synchronized (Market.class) {
             Market.Quote s = Market.q(Core.SPOT);
@@ -367,13 +366,15 @@ public class FeedService extends Service {
             for (Core.Contract c : Core.contracts(Core.now().toLocalDate())) {
                 double x = Market.value(c.sym, 2, App.vkg(c)), y = Market.value(c.sym, 3, App.vkg(c));
                 if (b.length() > 0) b.append("   ");
-                b.append(c.month).append(" %").append(Double.isNaN(x) ? "—" : Core.num(x, 2)).append(" / ").append(Double.isNaN(y) ? "—" : Core.num(y, 2));
+                String l = c.month + " %" + (Double.isNaN(x) ? "—" : Core.num(x, 2)) + " / " + (Double.isNaN(y) ? "—" : Core.num(y, 2));
+                b.append(l);
+                big.append(big.length() > 0 ? "\n" : "").append(l);
             }
         }
         String t = "USDTRY " + spot, all = t + b;
         if (all.equals(lastNote)) return null;
         PendingIntent open = PendingIntent.getActivity(this, 1, new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new Notification.Builder(this, "canli").setSmallIcon(R.drawable.ic_note).setColor(0xFF2FAFEC).setContentTitle(t).setContentText(b)
+        Notification n = new Notification.Builder(this, "canli").setSmallIcon(R.drawable.ic_note).setColor(0xFF2FAFEC).setContentTitle(t).setContentText(b).setStyle(new Notification.BigTextStyle().bigText(big))
                 .setGroup("canli").setOnlyAlertOnce(true).setOngoing(true).setShowWhen(false).setContentIntent(open).setVisibility(Notification.VISIBILITY_PUBLIC)
                 .addAction(new Notification.Action.Builder(null, "Pencere", PendingIntent.getService(this, 4, new Intent(this, FeedService.class).setAction(FLOAT), PendingIntent.FLAG_IMMUTABLE)).build())
                 .addAction(new Notification.Action.Builder(null, "Kapat", PendingIntent.getService(this, 5, new Intent(this, FeedService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)).build())

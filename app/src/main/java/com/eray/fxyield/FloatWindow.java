@@ -77,7 +77,7 @@ final class FloatWindow extends View {
     private void load() {
         Rect s = screen();
         lp.width = (int) (App.sp.getFloat("pw", 300) * dp);
-        lp.height = (int) (App.sp.getFloat("ph", 132) * dp);
+        lp.height = (int) (App.sp.getFloat("ph", 200) * dp);
         fit(s);
         lp.x = (int) (App.sp.getFloat("px", 0.5f) * (s.width() - lp.width));
         lp.y = (int) (App.sp.getFloat("py", 0.12f) * (s.height() - lp.height));

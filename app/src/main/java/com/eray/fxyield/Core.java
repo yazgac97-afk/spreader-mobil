@@ -50,16 +50,29 @@ final class Core {
         return t;
     }
 
-    /** En yakın iki vade (ör. Aralık ve Ocak); vade dolunca kendiliğinden kayar. */
+    /** Fiyatı ve faizi izlenen vadeler: en yakın dört vade; vade gününde bir fazla. Dolan vade kendiliğinden düşer. */
     static List<Contract> contracts(LocalDate today) {
-        LocalDate f = today.withDayOfMonth(1);
-        if (today.isAfter(expiry(f.getYear(), f.getMonthValue()))) f = f.plusMonths(1);
+        LocalDate f = today.withDayOfMonth(1), e = expiry(f.getYear(), f.getMonthValue());
+        if (today.isAfter(e)) f = f.plusMonths(1);
         List<Contract> o = new ArrayList<>();
-        for (int i = 0; i < 2; i++) o.add(new Contract(f.plusMonths(i)));
+        for (int i = 0; i < (today.equals(e) ? 5 : 4); i++) o.add(new Contract(f.plusMonths(i)));
         return o;
     }
 
-    static ZonedDateTime now() { return ZonedDateTime.now(IST); }
+    /** Tahtası, işlem kaydı ve iceberg robotu olan vadeler: en yakın vade; vade gününde bir sonraki de. */
+    static List<Contract> boards(LocalDate today) {
+        List<Contract> c = contracts(today);
+        return c.subList(0, today.equals(c.get(0).exp) ? 2 : 1);
+    }
+
+    static boolean board(String sym) {
+        for (Contract c : boards(now().toLocalDate())) if (c.sym.equals(sym)) return true;
+        return false;
+    }
+
+    static int shift; // gün; yalnız sanal telefon denemesinde değişir
+
+    static ZonedDateTime now() { return ZonedDateTime.now(IST).plusDays(shift); }
 
     static boolean open(ZonedDateTime t) {
         LocalDate d = t.toLocalDate();

@@ -153,7 +153,7 @@ final class Panels {
 
     void settings() {
         open("Ayarlar");
-        lab("Matriks kullanıcı kodun (ya da OAuth Client ID)");
+        lab("Matriks kullanıcı kodun (4 harfli, Matriks’e girerken yazdığın)");
         EditText id = edit("ör. ABCD", App.id(), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
         add(id, 6);
         lab("API anahtarın (sk_live_ ile başlar)");
@@ -178,8 +178,12 @@ final class Panels {
         }
         add(row(b), 6);
 
+        lab("Ana ekran");
+        add(btn("Kolonları seç: fiyat, faiz, puan…", false, () -> { dlg.dismiss(); new Panels(a).columns(); }), 6);
+
         lab("Uygulamadan çıkınca");
         add(toggle("Küçük pencere açılsın", "kapaninca", true, null), 6);
+        add(toggle("Küçük pencerede bütün vadeler", "kucukHepsi", true, null), 6);
         boolean over = Settings.canDrawOverlays(a);
         if (!over) add(btn("“Diğer uygulamaların üstünde göster” iznini ver", true, () -> overlay(a)), 6);
         boolean free = a.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(a.getPackageName());
@@ -192,6 +196,36 @@ final class Panels {
         add(toggle("Uygulama açıkken ekran kapanmasın", "ekran", false, () -> ((MainActivity) a).keepOn()), 6);
         add(txt("FX Yield Mobil " + BuildConfig.VERSION_NAME, 11.5f, t.muted, reg), 14);
         dlg.show();
+    }
+
+    /** Listede hangi kolonlar görünsün? */
+    void columns() {
+        if (dlg == null) open("Kolonlar");
+        col.removeAllViews();
+        boolean f = App.col("fiyat"), y = App.col("faiz");
+        boolean more = false;
+        for (int i = 2; i < App.COLS.length; i++) more |= App.col(App.COLS[i][0]);
+        add(row(btn("Sadece faiz", y && !f && !more, () -> only(false, true)), btn("Sadece fiyat", f && !y && !more, () -> only(true, false)), btn("İkisi de", f && y && !more, () -> only(true, true))), 4);
+        lab("Ya da tek tek seç");
+        for (String[] c : App.COLS) {
+            boolean on = App.col(c[0]);
+            TextView v = btn((on ? "✓  " : "     ") + c[1], false, () -> {
+                App.set("k_" + c[0], !on);
+                columns();
+            });
+            v.setGravity(Gravity.CENTER_VERTICAL);
+            v.setPadding(px(12), 0, px(8), 0);
+            v.setTextColor(on ? t.accent : t.text2);
+            add(v, 5);
+        }
+        add(txt("Fiyat ve faiz seçimi küçük pencerede de geçerli.", 12.5f, t.muted, reg), 10);
+        ((MainActivity) a).redraw();
+        dlg.show();
+    }
+
+    private void only(boolean f, boolean y) {
+        for (String[] c : App.COLS) App.set("k_" + c[0], c[0].equals("fiyat") && f || c[0].equals("faiz") && y);
+        columns();
     }
 
     static void overlay(Context c) {
@@ -233,7 +267,7 @@ final class Panels {
             try {
                 new Mcp(BuildConfig.MCP_URL, id, key, () -> { }).call("marketSnapshot", Market.args("action", "price", "symbols", new JSONArray().put(Core.SPOT)));
             } catch (Mcp.Auth e) {
-                err = "Kabul edilmedi. Kodun yerine OAuth Client ID’yi dene.";
+                err = id.length() > 12 ? "Kabul edilmedi. Üst kutuya uzun kodu değil, 4 harfli kullanıcı kodunu yaz." : "Kabul edilmedi. Kod doğruysa sitede yeni API anahtarı oluşturup yapıştır.";
             } catch (Mcp.Limit ignored) { // sınır dolu olması anahtarın geçerli olduğunu gösterir
             } catch (Mcp.Err e) {
                 err = e.getMessage();
@@ -299,13 +333,13 @@ final class Panels {
     }
 
     private View type(int i) {
-        boolean on = (iceSel ? 4 : nw.kind < 4 ? nw.kind / 2 : nw.kind - 2) == i, off = i > 1 && i < 4 && nw.sym.equals(Core.SPOT);
+        boolean on = (iceSel ? 4 : nw.kind < 4 ? nw.kind / 2 : nw.kind - 2) == i, off = i > 1 && i < 4 && !Core.board(nw.sym);
         LinearLayout l = new LinearLayout(a);
         l.setGravity(Gravity.CENTER_VERTICAL);
         l.setPadding(px(12), 0, px(10), 0);
         l.setBackground(bg(on ? t.bid : t.hover, 7));
         l.addView(txt(TYPES[i][0], 14, on ? 0xFFFFFFFF : t.text, med), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        l.addView(txt(off ? "yalnız vadelide" : TYPES[i][1], 12, on ? 0xFFFFFFFF : t.text2, reg));
+        l.addView(txt(off ? "yalnız en yakın vade" : TYPES[i][1], 12, on ? 0xFFFFFFFF : t.text2, reg));
         l.setMinimumHeight(px(34));
         l.setAlpha(off ? 0.45f : 1);
         if (!off) l.setOnClickListener(v -> {
@@ -353,8 +387,13 @@ final class Panels {
     private void fill() {
         col.removeAllViews();
         List<Core.Contract> cs = Core.contracts(Core.now().toLocalDate());
+        if (!nw.sym.equals(Core.SPOT) && App.vkg(nw.sym) == 0 && cs.stream().noneMatch(k -> k.sym.equals(nw.sym))) nw.sym = cs.get(0).sym;
         step("1", "Hangisi için?");
-        add(row(sym(Core.SPOT, "USDTRY"), sym(cs.get(0).sym, cs.get(0).month + " " + cs.get(0).code), sym(cs.get(1).sym, cs.get(1).month + " " + cs.get(1).code)), 6);
+        List<View> sy = new java.util.ArrayList<>();
+        sy.add(sym(Core.SPOT, "USDTRY"));
+        for (Core.Contract k : cs) sy.add(sym(k.sym, k.month));
+        add(row(sy.subList(0, 3).toArray(new View[0])), 6);
+        add(row(sy.subList(3, sy.size()).toArray(new View[0])), 5);
         step("2", "Ne olunca çalsın?");
         for (int i = 0; i < 5; i++) add(type(i), i == 0 ? 6 : 4);
         step("3", iceSel ? "Değer yazmana gerek yok" : "Değerleri yaz");
@@ -362,7 +401,8 @@ final class Panels {
         curV = null;
         Runnable go;
         if (iceSel) {
-            say.setText(cs.get(0).month + " ya da " + cs.get(1).month + " kontratında yeni bir iceberg görülünce çalacak, ekran kapalıyken de.");
+            List<Core.Contract> bs = Core.boards(Core.now().toLocalDate());
+            say.setText(bs.get(0).month + (bs.size() > 1 ? " ya da " + bs.get(1).month : "") + " kontratında yeni bir iceberg görülünce çalacak, ekran kapalıyken de.");
             go = () -> {
                 App.set("iceArka", true);
                 iceSel = false;
@@ -431,7 +471,7 @@ final class Panels {
         boolean ic = App.on("iceArka", false);
         add(txt("Kurulu alarmlar", 13, t.text, bold), 13);
         if (ls.isEmpty() && !ic) add(txt("Yok. Alarmlar uygulama kapalıyken de çalışır.", 12.5f, t.muted, reg), 6);
-        if (ic) item("Iceberg çıkınca (iki kontrat)", "", true, () -> App.set("iceArka", false));
+        if (ic) item("Iceberg çıkınca", "", true, () -> App.set("iceArka", false));
         for (Core.Alarm x : ls) item(x.toString(), x.hit, x.active(), () -> {
             synchronized (Market.class) { App.alarms.remove(x); }
             App.saveAlarms();
@@ -456,7 +496,7 @@ final class Panels {
     private TextView sym(String s, String n) {
         return btn(n, nw.sym.equals(s), () -> {
             nw.sym = s;
-            if (s.equals(Core.SPOT) && nw.flow()) nw.kind = 0;
+            if (nw.flow() && !Core.board(s)) nw.kind = 0;
             typed = null;
             fill();
         });

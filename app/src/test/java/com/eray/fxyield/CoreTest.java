@@ -32,6 +32,17 @@ public class CoreTest {
         assertEquals("0127", Core.contracts(LocalDate.of(2027, 1, 1)).get(0).code);
         assertEquals("0227", Core.contracts(LocalDate.of(2027, 1, 30)).get(0).code);
         assertEquals("Ocak (0127)", Core.name("F_USDTRY0127"));
+        assertEquals(4, c.size());
+        assertEquals("Mart", c.get(3).month);
+        assertEquals(1, Core.boards(LocalDate.of(2026, 12, 29)).size());
+        c = Core.contracts(LocalDate.of(2026, 12, 31)); // vade günü: biten vade ve sonraki dört vade
+        assertEquals(5, c.size());
+        assertEquals("Nisan", c.get(4).month);
+        assertEquals("0127", Core.boards(LocalDate.of(2026, 12, 31)).get(1).code);
+        c = Core.contracts(LocalDate.of(2027, 1, 4));
+        assertEquals("Ocak", c.get(0).month);
+        assertEquals("Nisan", c.get(3).month);
+        assertEquals(1, Core.boards(LocalDate.of(2027, 1, 4)).size());
     }
 
     @Test public void yields() {
